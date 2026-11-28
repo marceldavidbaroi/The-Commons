@@ -136,6 +136,7 @@ export function parseSqlDdl(sql: string): ParsedSqlSchema {
 				/^([a-zA-Z_][a-zA-Z0-9_\s]*?(?:\([^)]*\))?(?:\[\])?)(?=\s+(?:not\s+null|null|primary\s+key|unique|default|references|check|generated|collate)\b|$)/i
 			);
 			const colType = (typeMatch ? typeMatch[1] : rest.split(/\s+/)[0] ?? 'text')
+				.replace(/"/g, '')
 				.trim()
 				.replace(/\s+/g, ' ');
 

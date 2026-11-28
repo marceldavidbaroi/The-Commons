@@ -439,6 +439,44 @@ class ErStore {
 		return updated;
 	}
 
+	async syncTablesFromSql(
+		parsedTables: Array<{ name: string; columns: ErTable['columns']; relations: ErTable['relations'] }>,
+		options: { createMissing: boolean; fallbackGroupId: string | null }
+	): Promise<{ updated: ErTable[]; created: ErTable[] }> {
+		if (!this.activeDiagramId) throw new Error('No active diagram');
+		const result = await erService.syncTablesFromSql(this.activeDiagramId, parsedTables, options);
+
+		const updatedById = new Map(result.updated.map((t) => [t.id, t]));
+		const nextTablesByGroup = { ...this.tablesByGroup };
+		const nextCounts = { ...this.groupCounts };
+
+		if (updatedById.size > 0) {
+			for (const [key, list] of Object.entries(nextTablesByGroup)) {
+				if (!list) continue;
+				let changed = false;
+				const mapped = list.map((existing) => {
+					const upd = updatedById.get(existing.id);
+					if (!upd) return existing;
+					changed = true;
+					return { ...upd, position: existing.position };
+				});
+				if (changed) {
+					nextTablesByGroup[key] = mapped;
+				}
+			}
+		}
+
+		for (const created of result.created) {
+			const key = toGroupKey(created.group_id);
+			nextTablesByGroup[key] = [created, ...(nextTablesByGroup[key] ?? [])];
+			nextCounts[key] = (nextCounts[key] ?? 0) + 1;
+		}
+
+		this.tablesByGroup = nextTablesByGroup;
+		this.groupCounts = nextCounts;
+		return result;
+	}
+
 	async addTableToGroup(tableId: string, groupId: string, position?: ErPosition): Promise<void> {
 		if (!this.activeDiagramId) return;
 		const existing = this.tablesByGroup[groupId] ?? [];

@@ -10,7 +10,7 @@
 
 	let search = $state('');
 	let showImportModal = $state(false);
-	let importInitialTab = $state<'sql' | 'groups' | 'live'>('sql');
+	let importInitialTab = $state<'sql' | 'update-sql' | 'groups' | 'live'>('sql');
 	let showNewGroupModal = $state(false);
 	let editingGroup = $state<ErGroup | null>(null);
 	let deleteGroupTarget = $state<ErGroup | null>(null);
@@ -56,7 +56,7 @@
 		return total;
 	}
 
-	function openImport(tab: 'sql' | 'groups' | 'live') {
+	function openImport(tab: 'sql' | 'update-sql' | 'groups' | 'live') {
 		importInitialTab = tab;
 		showImportModal = true;
 	}
@@ -95,6 +95,9 @@
 				</button>
 				<button type="button" class="erd-btn erd-btn-secondary" onclick={() => openImport('sql')}>
 					+ Import SQL
+				</button>
+				<button type="button" class="erd-btn erd-btn-secondary" onclick={() => openImport('update-sql')}>
+					Update SQL
 				</button>
 				<button type="button" class="erd-btn erd-btn-secondary" onclick={() => openImport('groups')}>
 					+ Import Groups

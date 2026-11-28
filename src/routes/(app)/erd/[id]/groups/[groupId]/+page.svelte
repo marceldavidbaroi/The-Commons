@@ -55,6 +55,8 @@
 	let showEdgeLabels = $state(false);
 	let autoLayingOut = $state(false);
 	let exportCopied = $state(false);
+	let toastMessage = $state<string | null>(null);
+	let toastTimer: ReturnType<typeof setTimeout> | null = null;
 	let selectedNoteTarget = $state<NoteTarget | null>(null);
 	let focusedTableId = $state<string | null>(null);
 	let tableListSearch = $state('');
@@ -668,14 +670,21 @@
 		}
 	}
 
+	function triggerToast(message: string) {
+		toastMessage = message;
+		if (toastTimer) clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => {
+			toastMessage = null;
+			toastTimer = null;
+		}, 2400);
+	}
+
 	async function handleExportSql() {
-		const activeKeys = isUngrouped
-			? [UNGROUPED_KEY]
-			: [groupIdParam, ...childSubGroups.map((c) => c.id)];
 		const seen = new Set<string>();
 		const tables: ErTable[] = [];
-		for (const k of activeKeys) {
-			for (const t of erStore.tablesByGroup[k] ?? []) {
+		for (const section of sidebarSections) {
+			if (collapsedSidebarGroups[section.key]) continue;
+			for (const t of erStore.tablesByGroup[section.key] ?? []) {
 				if (!seen.has(t.id)) {
 					seen.add(t.id);
 					tables.push(t);
@@ -683,10 +692,14 @@
 			}
 		}
 		const sql = exportTablesToSql(tables);
-		if (!sql) return;
+		if (!sql) {
+			triggerToast('No tables in opened groups to export');
+			return;
+		}
 		if (typeof navigator !== 'undefined' && navigator.clipboard) {
 			await navigator.clipboard.writeText(sql);
 			exportCopied = true;
+			triggerToast(`Copied SQL for ${tables.length} ${tables.length === 1 ? 'table' : 'tables'} to clipboard`);
 			setTimeout(() => (exportCopied = false), 2000);
 		}
 	}
@@ -1176,6 +1189,15 @@
 				</div>
 			{/if}
 		{/if}
+	</div>
+{/if}
+
+{#if toastMessage}
+	<div class="erd-toast" role="status" aria-live="polite">
+		<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+			<path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+		</svg>
+		<span>{toastMessage}</span>
 	</div>
 {/if}
 
@@ -1813,5 +1835,24 @@
 		color: #fecaca;
 		border: 1px solid #ef4444;
 		font-size: 12px;
+	}
+
+	.erd-toast {
+		position: fixed;
+		bottom: 20px;
+		right: 20px;
+		z-index: 60;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 14px;
+		border-radius: 8px;
+		background: var(--bg-secondary);
+		color: var(--text-primary);
+		border: 1px solid var(--border-subtle);
+		box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+		font-size: 12px;
+		font-weight: 500;
+		pointer-events: none;
 	}
 </style>

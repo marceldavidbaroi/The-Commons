@@ -6,16 +6,17 @@
 
 	interface Props {
 		open: boolean;
-		initialTab?: 'sql' | 'groups' | 'live';
+		initialTab?: 'sql' | 'update-sql' | 'groups' | 'live';
 		onClose: () => void;
 	}
 
 	let { open, initialTab = 'sql', onClose }: Props = $props();
 
-	let activeTab = $state<'sql' | 'groups' | 'live'>('sql');
+	let activeTab = $state<'sql' | 'update-sql' | 'groups' | 'live'>('sql');
 	let sqlInput = $state('');
 	let groupInput = $state('');
 	let targetGroupKey = $state<string>(UNGROUPED_KEY);
+	let createMissingOnSync = $state(true);
 	let importing = $state(false);
 	let errorMsg = $state<string | null>(null);
 
@@ -84,7 +85,7 @@
 		}
 	}
 
-	function switchTab(tab: 'sql' | 'groups' | 'live') {
+	function switchTab(tab: 'sql' | 'update-sql' | 'groups' | 'live') {
 		activeTab = tab;
 		errorMsg = null;
 		if (tab === 'live' && !liveMetadata && !loadingLive) {
@@ -131,6 +132,26 @@
 			onClose();
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Failed to import SQL tables';
+		} finally {
+			importing = false;
+		}
+	}
+
+	async function handleUpdateSql() {
+		if (!erStore.activeDiagramId || parsedPreview.tables.length === 0 || importing) return;
+		importing = true;
+		errorMsg = null;
+
+		try {
+			const fallbackGroupId = targetGroupKey === UNGROUPED_KEY ? null : targetGroupKey;
+			await erStore.syncTablesFromSql(parsedPreview.tables, {
+				createMissing: createMissingOnSync,
+				fallbackGroupId
+			});
+			sqlInput = '';
+			onClose();
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Failed to update tables from SQL';
 		} finally {
 			importing = false;
 		}
@@ -304,6 +325,14 @@
 					<button
 						type="button"
 						class="er-tab"
+						class:active={activeTab === 'update-sql'}
+						onclick={() => switchTab('update-sql')}
+					>
+						Update via SQL
+					</button>
+					<button
+						type="button"
+						class="er-tab"
 						class:active={activeTab === 'groups'}
 						onclick={() => switchTab('groups')}
 					>
@@ -326,7 +355,7 @@
 					<div class="er-error-box">{errorMsg}</div>
 				{/if}
 
-				{#if activeTab !== 'groups'}
+				{#if activeTab !== 'groups' && activeTab !== 'update-sql'}
 					<div class="er-field-row">
 						<label for="er-import-group">Target Group</label>
 						<select
@@ -352,6 +381,39 @@
 					<div class="er-preview-bar">
 						<span>
 							Detected <strong>{parsedPreview.tables.length}</strong> table(s)
+						</span>
+					</div>
+				{:else if activeTab === 'update-sql'}
+					<div class="er-sync-options">
+						<label class="er-sync-check">
+							<input type="checkbox" bind:checked={createMissingOnSync} />
+							<span>Create new tables if not found in diagram</span>
+						</label>
+						{#if createMissingOnSync}
+							<div class="er-field-row">
+								<label for="er-sync-group">New Tables Group</label>
+								<select
+									id="er-sync-group"
+									class="er-select"
+									bind:value={targetGroupKey}
+								>
+									<option value={UNGROUPED_KEY}>Ungrouped</option>
+									{#each erStore.groups as group (group.id)}
+										<option value={group.id}>{group.name}</option>
+									{/each}
+								</select>
+							</div>
+						{/if}
+					</div>
+					<textarea
+						class="er-sql-textarea"
+						rows="12"
+						placeholder="Paste CREATE TABLE statements to update existing tables in their groups (indexes are ignored)..."
+						bind:value={sqlInput}
+					></textarea>
+					<div class="er-preview-bar">
+						<span>
+							Detected <strong>{parsedPreview.tables.length}</strong> table(s) — matches existing tables by name across groups
 						</span>
 					</div>
 				{:else if activeTab === 'groups'}
@@ -421,6 +483,15 @@
 						onclick={handleImportSql}
 					>
 						{importing ? 'Importing...' : `Import ${parsedPreview.tables.length} Table(s)`}
+					</button>
+				{:else if activeTab === 'update-sql'}
+					<button
+						type="button"
+						class="er-btn-primary"
+						disabled={parsedPreview.tables.length === 0 || importing}
+						onclick={handleUpdateSql}
+					>
+						{importing ? 'Updating...' : `Update ${parsedPreview.tables.length} Table(s)`}
 					</button>
 				{:else if activeTab === 'groups'}
 					<button
@@ -665,5 +736,20 @@
 	.er-btn-primary:disabled {
 		opacity: 0.5;
 		cursor: not-allowed;
+	}
+
+	.er-sync-options {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.er-sync-check {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 13px;
+		color: var(--text-primary);
+		cursor: pointer;
 	}
 </style>

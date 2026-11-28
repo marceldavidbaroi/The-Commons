@@ -212,6 +212,27 @@
 				ta.selectionStart = ta.selectionEnd = start + 2;
 				cursorPos = start + 2;
 			});
+		} else if (event.key === 'Enter' && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+			const ta = event.currentTarget as HTMLTextAreaElement;
+			const start = ta.selectionStart;
+			const end = ta.selectionEnd;
+			const lineStart = sqlInput.lastIndexOf('\n', start - 1) + 1;
+			const lineBefore = sqlInput.slice(lineStart, start);
+			const indentMatch = lineBefore.match(/^(\s*)/);
+			let indent = indentMatch ? indentMatch[1] : '';
+			if (lineBefore.trimEnd().endsWith('(')) {
+				indent += '  ';
+			}
+			if (indent.length > 0) {
+				event.preventDefault();
+				const insertion = '\n' + indent;
+				sqlInput = sqlInput.slice(0, start) + insertion + sqlInput.slice(end);
+				requestAnimationFrame(() => {
+					const nextPos = start + insertion.length;
+					ta.selectionStart = ta.selectionEnd = nextPos;
+					cursorPos = nextPos;
+				});
+			}
 		} else if (
 			(event.metaKey || event.ctrlKey) &&
 			(event.key === 'Enter' || event.key.toLowerCase() === 's')

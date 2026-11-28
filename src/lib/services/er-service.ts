@@ -492,6 +492,66 @@ export async function updateTable(
 	return table;
 }
 
+export async function syncTablesFromSql(
+	diagramId: string,
+	parsedTables: Array<{ name: string; columns: ErTable['columns']; relations: ErTable['relations'] }>,
+	options: { createMissing: boolean; fallbackGroupId: string | null },
+	customClient?: SupabaseClient<Database>
+): Promise<{ updated: ErTable[]; created: ErTable[] }> {
+	if (parsedTables.length === 0) return { updated: [], created: [] };
+	const supabase = getClient(customClient);
+
+	const names = parsedTables.map((t) => t.name);
+	const { data: existingRows, error: fetchErr } = await supabase
+		.from('er_tables')
+		.select('id, name, group_id, position')
+		.eq('diagram_id', diagramId)
+		.in('name', names);
+
+	if (fetchErr) throw fetchErr;
+
+	const existingByName = new Map<string, { id: string; name: string; group_id: string | null; position: ErPosition }>();
+	for (const row of (existingRows ?? []) as Array<{ id: string; name: string; group_id: string | null; position: ErPosition }>) {
+		existingByName.set(row.name.toLowerCase(), row);
+	}
+
+	const updated: ErTable[] = [];
+	const toCreate: CreateErTablePayload[] = [];
+
+	for (const parsed of parsedTables) {
+		const match = existingByName.get(parsed.name.toLowerCase());
+		if (match) {
+			const { data: updatedRow, error: updErr } = await supabase
+				.from('er_tables')
+				.update({
+					columns: parsed.columns,
+					relations: parsed.relations
+				})
+				.eq('id', match.id)
+				.select(TABLE_COLS)
+				.single();
+			if (updErr) throw updErr;
+			updated.push(updatedRow as ErTable);
+		} else if (options.createMissing) {
+			const idx = toCreate.length;
+			toCreate.push({
+				diagram_id: diagramId,
+				group_id: options.fallbackGroupId,
+				name: parsed.name,
+				columns: parsed.columns,
+				relations: parsed.relations,
+				position: {
+					x: (idx % 4) * 320,
+					y: Math.floor(idx / 4) * 260
+				}
+			});
+		}
+	}
+
+	const created = toCreate.length > 0 ? await createTablesBulk(toCreate, supabase) : [];
+	return { updated, created };
+}
+
 export async function deleteTable(
 	id: string,
 	customClient?: SupabaseClient<Database>
