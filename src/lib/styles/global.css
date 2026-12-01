@@ -1,6 +1,7 @@
 @import 'katex/dist/katex.min.css';
 @import './tasks.css';
 @import './goals.css';
+@import './assets.css';
 
 :root,
 :root[data-theme="paper"] {

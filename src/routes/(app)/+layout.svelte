@@ -75,6 +75,11 @@
 			icon: "erd",
 		},
 		{
+			path: "/assets",
+			label: "Assets",
+			icon: "assets",
+		},
+		{
 			path: "/settings",
 			label: "Settings",
 			icon: "settings",
@@ -263,6 +268,20 @@
 			<rect x="14" y="3" width="7" height="6" rx="1" />
 			<rect x="8.5" y="15" width="7" height="6" rx="1" />
 			<path d="M10 6h4M6.5 9v3h11V9M12 12v3" />
+		</svg>
+	{:else if iconName === "assets"}
+		<svg
+			class="sidebar-icon"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+			<path d="m3.3 7 8.7 5 8.7-5" />
+			<path d="M12 22V12" />
 		</svg>
 	{:else if iconName === "settings"}
 		<svg
