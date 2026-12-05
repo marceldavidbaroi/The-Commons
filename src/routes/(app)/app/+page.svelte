@@ -1,5 +1,5 @@
 <svelte:head>
-	<title>Sanctuary Dashboard - The Commons</title>
+	<title>The Commons</title>
 </svelte:head>
 
 <div class="dashboard-page">

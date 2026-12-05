@@ -115,7 +115,7 @@
 </script>
 
 <svelte:head>
-  <title>{tasksStore.currentList?.name ?? "Tasks"} — The Commons</title>
+  <title>The Commons</title>
 </svelte:head>
 
 <div class="tasks-container">

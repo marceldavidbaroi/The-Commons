@@ -348,6 +348,65 @@ export async function fetchCardsForDeck(
 }
 
 /**
+ * Extract and normalize (trim + lowercase) the front/prompt word from a note's fields object.
+ */
+export function extractNormalizedFrontWord(
+  fields: Record<string, unknown> | null | undefined,
+  preferredKey?: string
+): string {
+  if (!fields || typeof fields !== 'object') return '';
+  if (preferredKey && typeof fields[preferredKey] === 'string' && fields[preferredKey].trim()) {
+    return (fields[preferredKey] as string).trim().toLowerCase();
+  }
+
+  for (const [k, v] of Object.entries(fields)) {
+    const lk = k.toLowerCase();
+    if (
+      (lk === 'front' || lk.includes('front') || lk.includes('prompt') || lk === 'word' || lk === 'term') &&
+      typeof v === 'string' &&
+      v.trim()
+    ) {
+      return v.trim().toLowerCase();
+    }
+  }
+
+  for (const v of Object.values(fields)) {
+    if (typeof v === 'string' && v.trim()) {
+      return v.trim().toLowerCase();
+    }
+  }
+  return '';
+}
+
+/**
+ * Fetch all normalized front words already present in a deck for duplicate detection.
+ */
+export async function fetchDeckFrontWords(
+  deckId: number | string,
+  preferredKey?: string,
+  customClient?: SupabaseClient<Database>
+): Promise<Set<string>> {
+  const supabase = getClient(customClient);
+  const { data, error } = await supabase
+    .from('cards')
+    .select('flashcard_notes(fields)')
+    .eq('deck_id', Number(deckId))
+    .eq('card_type', 0);
+
+  if (error) {
+    console.error('Error fetching deck front words:', error);
+    return new Set();
+  }
+
+  const words = new Set<string>();
+  for (const row of (data || []) as Array<{ flashcard_notes?: { fields?: Record<string, unknown> } | null }>) {
+    const norm = extractNormalizedFrontWord(row.flashcard_notes?.fields, preferredKey);
+    if (norm) words.add(norm);
+  }
+  return words;
+}
+
+/**
  * Create a new deck.
  */
 export async function createDeck(

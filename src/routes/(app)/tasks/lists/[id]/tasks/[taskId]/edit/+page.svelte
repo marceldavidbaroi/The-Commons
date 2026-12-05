@@ -58,7 +58,7 @@
 </script>
 
 <svelte:head>
-  <title>Edit {title || "Task"} — The Commons</title>
+  <title>The Commons</title>
 </svelte:head>
 
 <div class="tasks-container" style="max-width: 800px;">

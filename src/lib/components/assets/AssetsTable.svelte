@@ -81,6 +81,9 @@
 					</td>
 					<td>
 						<span class="assets-status-pill {asset.status}">{asset.status}</span>
+						{#if asset.status !== 'active' && asset.retired_date}
+							<div class="assets-cell-sub assets-num">{asset.retired_date}</div>
+						{/if}
 					</td>
 				</tr>
 			{/each}

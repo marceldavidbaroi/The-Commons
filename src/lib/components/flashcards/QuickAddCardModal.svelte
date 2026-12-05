@@ -2,6 +2,7 @@
 	import { fade, scale } from "svelte/transition";
 	import { cubicOut } from "svelte/easing";
 	import type { DeckRecord, CardTypeRecord } from "$lib/types/flashcards";
+	import { fetchDeckFrontWords } from "$lib/services/flashcards-service";
 
 	let {
 		isOpen = false,
@@ -31,6 +32,7 @@
 	let isSubmitting = $state(false);
 	let errorMessage = $state<string | null>(null);
 	let successBanner = $state(false);
+	let existingFronts = $state<Set<string>>(new Set());
 
 	function resolveDeckAndType(targetDeckId?: number | string) {
 		const targetId = targetDeckId || (deck ? deck.id : decks[0]?.id || "");
@@ -59,6 +61,15 @@
 		fieldValues = initVals;
 	}
 
+	async function loadExistingFronts(targetDeckId: number | string) {
+		if (!targetDeckId) {
+			existingFronts = new Set();
+			return;
+		}
+		const firstKey = schemaFields[0]?.label || schemaFields[0]?.name || "Front";
+		existingFronts = await fetchDeckFrontWords(targetDeckId, firstKey);
+	}
+
 	// Synchronize on modal open only
 	$effect(() => {
 		if (isOpen) {
@@ -66,12 +77,14 @@
 			successBanner = false;
 			tagsInput = "";
 			resolveDeckAndType(deck?.id);
+			void loadExistingFronts(selectedDeckId);
 		}
 	});
 
 	function handleDeckChange(e: Event) {
 		const val = (e.target as HTMLSelectElement).value;
 		resolveDeckAndType(val);
+		void loadExistingFronts(val);
 	}
 
 	const activeCardType = $derived(
@@ -84,6 +97,16 @@
 			{ label: "Back", type: "description" },
 		]
 	);
+
+	const firstFieldKey = $derived(
+		schemaFields[0]?.label || schemaFields[0]?.name || "Front"
+	);
+
+	const duplicateFrontWord = $derived.by(() => {
+		const raw = (fieldValues[firstFieldKey] || "").trim();
+		if (!raw) return null;
+		return existingFronts.has(raw.toLowerCase()) ? raw : null;
+	});
 
 	function parseTags(input: string): string[] {
 		return input
@@ -119,6 +142,11 @@
 				fields: { ...fieldValues },
 				tags: parseTags(tagsInput),
 			});
+
+			const savedNormFront = (fieldValues[firstKey] || "").trim().toLowerCase();
+			if (savedNormFront) {
+				existingFronts = new Set([...existingFronts, savedNormFront]);
+			}
 
 			successBanner = true;
 
@@ -227,6 +255,13 @@
 			{#if errorMessage}
 				<div class="alert-error" transition:fade={{ duration: 120 }}>
 					<span>{errorMessage}</span>
+				</div>
+			{/if}
+
+			<!-- Duplicate warning -->
+			{#if duplicateFrontWord}
+				<div class="alert-warning" role="status" transition:fade={{ duration: 120 }}>
+					<span>"{duplicateFrontWord}" already exists in this deck.</span>
 				</div>
 			{/if}
 
@@ -456,6 +491,15 @@
 		font-size: 0.75rem;
 		padding: 0.5rem 1.25rem;
 		border-bottom: 1px solid rgba(239, 68, 68, 0.2);
+	}
+
+	.alert-warning {
+		background: rgba(245, 158, 11, 0.12);
+		color: #d97706;
+		font-size: 0.75rem;
+		font-weight: 500;
+		padding: 0.5rem 1.25rem;
+		border-bottom: 1px solid rgba(245, 158, 11, 0.25);
 	}
 
 	.form-body {

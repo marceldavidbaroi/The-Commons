@@ -97,7 +97,7 @@
 </script>
 
 <svelte:head>
-  <title>Tasks Calendar — The Commons</title>
+  <title>The Commons</title>
 </svelte:head>
 
 <div class="cal-page">

@@ -43,7 +43,7 @@
 </script>
 
 <svelte:head>
-	<title>Card Types — The Commons</title>
+	<title>The Commons</title>
 </svelte:head>
 
 <div class="card-types-page">

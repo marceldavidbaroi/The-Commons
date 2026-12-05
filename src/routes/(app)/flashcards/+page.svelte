@@ -207,7 +207,7 @@
 </script>
 
 <svelte:head>
-	<title>Flashcards — The Commons</title>
+	<title>The Commons</title>
 </svelte:head>
 
 <div class="flashcards-page">

@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-  <title>Tasks — The Commons</title>
+  <title>The Commons</title>
 </svelte:head>
 
 <div class="tasks-container">

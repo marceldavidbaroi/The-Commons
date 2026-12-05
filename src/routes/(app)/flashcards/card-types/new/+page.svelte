@@ -111,7 +111,7 @@
 </script>
 
 <svelte:head>
-	<title>New Card Type — The Commons</title>
+	<title>The Commons</title>
 </svelte:head>
 
 <div class="schema-builder-page">

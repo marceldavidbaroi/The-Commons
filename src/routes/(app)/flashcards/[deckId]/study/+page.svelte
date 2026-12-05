@@ -123,9 +123,7 @@
 <svelte:window onkeydown={handleKeyDown} />
 
 <svelte:head>
-	<title>
-		Study {activeDeck ? `— ${activeDeck.name}` : ''} — The Commons
-	</title>
+	<title>The Commons</title>
 </svelte:head>
 
 <div class="study-container">

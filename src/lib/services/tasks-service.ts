@@ -1039,3 +1039,69 @@ export async function fetchTasksByDateRange(
   }
   return (data || []) as CalendarTaskItem[];
 }
+
+export interface WidgetTaskItem {
+  id: number;
+  list_id: number;
+  list_name: string;
+  title: string;
+  status: TaskStatus;
+  priority: TaskPriority;
+  due_date: string;
+}
+
+export interface FetchWidgetTasksParams {
+  startDate: string;
+  endDate: string;
+  listIds?: number[];
+  includeOverdue?: boolean;
+  limit?: number;
+}
+
+/**
+ * Fetches active (non-done, non-cancelled) tasks with a due_date for the Home widget.
+ */
+export async function fetchWidgetTasks(
+  params: FetchWidgetTasksParams,
+  customClient?: SupabaseClient<Database>
+): Promise<WidgetTaskItem[]> {
+  const { startDate, endDate, listIds, includeOverdue = true, limit = 20 } = params;
+  const supabase = getClient(customClient);
+
+  let query = supabase
+    .from('tasks')
+    .select('id, list_id, title, status, priority, due_date, lists!inner(name, deleted_at)')
+    .is('deleted_at', null)
+    .is('lists.deleted_at', null)
+    .not('due_date', 'is', null)
+    .not('status', 'in', '("done","cancelled")')
+    .lte('due_date', endDate)
+    .order('due_date', { ascending: true })
+    .order('id', { ascending: true });
+
+  if (!includeOverdue) {
+    query = query.gte('due_date', startDate);
+  }
+
+  if (listIds && listIds.length > 0) {
+    query = query.in('list_id', listIds);
+  }
+
+  const { data, error } = await query.limit(limit);
+  if (error) {
+    console.error('Error fetching widget tasks:', error);
+    throw error;
+  }
+
+  const rows = (data || []) as unknown as Array<
+    Omit<WidgetTaskItem, 'list_name'> & { lists?: { name: string } | null }
+  >;
+
+  return rows.map((row) => {
+    const { lists, ...task } = row;
+    return {
+      ...task,
+      list_name: lists?.name ?? 'Untitled List'
+    };
+  });
+}

@@ -148,6 +148,37 @@ class GlobalAppState {
 	}
 
 	/**
+	 * Merge and persist display_settings on the current user's profile in-place.
+	 */
+	async updateDisplaySettings(
+		partial: Partial<ProfileRow['display_settings']>
+	): Promise<void> {
+		const profile = await this.getProfile();
+		if (!profile) return;
+
+		const nextSettings = {
+			...(profile.display_settings || {}),
+			...partial
+		};
+
+		this.profile = {
+			...profile,
+			display_settings: nextSettings
+		};
+
+		const supabase = getSupabaseClient();
+		const { error } = await supabase
+			.from('profiles')
+			.update({ display_settings: nextSettings as never })
+			.eq('id', profile.id);
+
+		if (error) {
+			console.error('Error updating display_settings:', error);
+			throw error;
+		}
+	}
+
+	/**
 	 * Invalidate session cache (e.g. on logout)
 	 */
 	reset() {

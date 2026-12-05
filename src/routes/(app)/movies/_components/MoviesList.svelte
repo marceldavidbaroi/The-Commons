@@ -5,6 +5,19 @@
 
 	const langNames = new Intl.DisplayNames(['en'], { type: 'language' });
 	let confirmDeleteAll = $state(false);
+	let pendingActions = $state<Record<string, string>>({});
+
+	async function runCardAction(key: string, action: string, fn: () => Promise<void>) {
+		if (pendingActions[key]) return;
+		pendingActions = { ...pendingActions, [key]: action };
+		try {
+			await fn();
+		} finally {
+			const next = { ...pendingActions };
+			delete next[key];
+			pendingActions = next;
+		}
+	}
 
 	function formatLang(code: string | null): string {
 		if (!code) return '';
@@ -87,6 +100,8 @@
 			{:else}
 				<div class="movie-grid">
 					{#each moviesStore.recommendations as rec (rec.tmdb_id)}
+						{@const recKey = `rec:${rec.tmdb_id}`}
+						{@const isAdding = pendingActions[recKey] === 'add'}
 						<article class="movie-card">
 							<div class="poster-wrap">
 								{#if rec.poster_path}
@@ -110,21 +125,29 @@
 										<span>· ★ {rec.vote_average.toFixed(1)}</span>
 									{/if}
 								</div>
-								<div class="card-footer">
-									<button
-										type="button"
-										class="btn-secondary"
-										style="width: 100%; height: 26px; font-size: 11px;"
-										onclick={async () => {
-											const hydrated = await import('$lib/services/movies-service').then((s) =>
-												s.hydrateTmdb(rec.tmdb_id, rec.media_type)
-											);
-											await moviesStore.upsertMovie({ ...hydrated, status: 'watchlist' });
-											moviesStore.refreshFacets();
-										}}
-									>
-										+ Wish List
-									</button>
+								<div class="card-bottom">
+									<div class="card-footer">
+										<button
+											type="button"
+											class="btn-secondary rec-add-btn"
+											disabled={isAdding}
+											onclick={() =>
+												runCardAction(recKey, 'add', async () => {
+													const hydrated = await import('$lib/services/movies-service').then((s) =>
+														s.hydrateTmdb(rec.tmdb_id, rec.media_type)
+													);
+													await moviesStore.upsertMovie({ ...hydrated, status: 'watchlist' });
+													moviesStore.refreshFacets();
+												})}
+										>
+											{#if isAdding}
+												<span class="btn-spinner" aria-hidden="true"></span>
+												Adding...
+											{:else}
+												+ Wish List
+											{/if}
+										</button>
+									</div>
 								</div>
 							</div>
 						</article>
@@ -193,99 +216,134 @@
 								</div>
 							{/if}
 
-							{#if moviesStore.activeTab === 'watchlist'}
-								<div class="card-quick-actions">
-									<button
-										type="button"
-										class="quick-btn quick-btn-watched"
-										onclick={async (e) => {
-											e.stopPropagation();
-											await moviesStore.updateMovie(movie.id, { status: 'watched' });
-											moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
-											moviesStore.refreshFacets();
-										}}
-									>
-										Watched
-									</button>
-									<button
-										type="button"
-										class="quick-btn quick-btn-drop"
-										onclick={async (e) => {
-											e.stopPropagation();
-											await moviesStore.updateMovie(movie.id, { status: 'dropped' });
-											moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
-											moviesStore.refreshFacets();
-										}}
-									>
-										Drop
-									</button>
-								</div>
-							{:else if moviesStore.activeTab === 'dropped'}
-								<div class="card-quick-actions">
-									<button
-										type="button"
-										class="quick-btn quick-btn-watched"
-										onclick={async (e) => {
-											e.stopPropagation();
-											await moviesStore.updateMovie(movie.id, { status: 'watched' });
-											moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
-											moviesStore.refreshFacets();
-										}}
-									>
-										Watched
-									</button>
-									<button
-										type="button"
-										class="quick-btn quick-btn-watchlist"
-										onclick={async (e) => {
-											e.stopPropagation();
-											await moviesStore.updateMovie(movie.id, { status: 'watchlist' });
-											moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
-											moviesStore.refreshFacets();
-										}}
-									>
-										Wish List
-									</button>
-									<button
-										type="button"
-										class="quick-btn quick-btn-drop"
-										onclick={async (e) => {
-											e.stopPropagation();
-											await moviesStore.deleteMovie(movie.id);
-											moviesStore.refreshFacets();
-										}}
-									>
-										Delete
-									</button>
-								</div>
-							{/if}
+							{#if movie.rating !== null || movie.imdb_url || movie.letterboxd_url || moviesStore.activeTab === 'watchlist' || moviesStore.activeTab === 'dropped'}
+								{@const pendingAction = pendingActions[movie.id]}
+								<div class="card-bottom">
+									{#if movie.rating !== null || movie.imdb_url || movie.letterboxd_url}
+										<div class="card-footer">
+											<div class="card-links">
+												{#if movie.imdb_url}
+													<a
+														href={movie.imdb_url}
+														target="_blank"
+														rel="noopener noreferrer"
+														onclick={(e) => e.stopPropagation()}
+													>
+														IMDb
+													</a>
+												{/if}
+												{#if movie.letterboxd_url}
+													<a
+														href={movie.letterboxd_url}
+														target="_blank"
+														rel="noopener noreferrer"
+														onclick={(e) => e.stopPropagation()}
+													>
+														LB
+													</a>
+												{/if}
+											</div>
+											{#if movie.rating !== null}
+												<span class="badge-rating">{movie.rating.toFixed(1)}</span>
+											{/if}
+										</div>
+									{/if}
 
-							{#if movie.rating !== null || movie.imdb_url || movie.letterboxd_url}
-								<div class="card-footer">
-									<div class="card-links">
-										{#if movie.imdb_url}
-											<a
-												href={movie.imdb_url}
-												target="_blank"
-												rel="noopener noreferrer"
-												onclick={(e) => e.stopPropagation()}
+									{#if moviesStore.activeTab === 'watchlist'}
+										<div class="card-quick-actions">
+											<button
+												type="button"
+												class="quick-btn quick-btn-watched"
+												disabled={Boolean(pendingAction)}
+												onclick={(e) => {
+													e.stopPropagation();
+													runCardAction(movie.id, 'watched', async () => {
+														await moviesStore.updateMovie(movie.id, { status: 'watched' });
+														moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
+														moviesStore.refreshFacets();
+													});
+												}}
 											>
-												IMDb
-											</a>
-										{/if}
-										{#if movie.letterboxd_url}
-											<a
-												href={movie.letterboxd_url}
-												target="_blank"
-												rel="noopener noreferrer"
-												onclick={(e) => e.stopPropagation()}
+												{#if pendingAction === 'watched'}
+													<span class="btn-spinner" aria-hidden="true"></span>
+												{/if}
+												Watched
+											</button>
+											<button
+												type="button"
+												class="quick-btn quick-btn-drop"
+												disabled={Boolean(pendingAction)}
+												onclick={(e) => {
+													e.stopPropagation();
+													runCardAction(movie.id, 'dropped', async () => {
+														await moviesStore.updateMovie(movie.id, { status: 'dropped' });
+														moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
+														moviesStore.refreshFacets();
+													});
+												}}
 											>
-												LB
-											</a>
-										{/if}
-									</div>
-									{#if movie.rating !== null}
-										<span class="badge-rating">{movie.rating.toFixed(1)}</span>
+												{#if pendingAction === 'dropped'}
+													<span class="btn-spinner" aria-hidden="true"></span>
+												{/if}
+												Drop
+											</button>
+										</div>
+									{:else if moviesStore.activeTab === 'dropped'}
+										<div class="card-quick-actions">
+											<button
+												type="button"
+												class="quick-btn quick-btn-watched"
+												disabled={Boolean(pendingAction)}
+												onclick={(e) => {
+													e.stopPropagation();
+													runCardAction(movie.id, 'watched', async () => {
+														await moviesStore.updateMovie(movie.id, { status: 'watched' });
+														moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
+														moviesStore.refreshFacets();
+													});
+												}}
+											>
+												{#if pendingAction === 'watched'}
+													<span class="btn-spinner" aria-hidden="true"></span>
+												{/if}
+												Watched
+											</button>
+											<button
+												type="button"
+												class="quick-btn quick-btn-watchlist"
+												disabled={Boolean(pendingAction)}
+												onclick={(e) => {
+													e.stopPropagation();
+													runCardAction(movie.id, 'watchlist', async () => {
+														await moviesStore.updateMovie(movie.id, { status: 'watchlist' });
+														moviesStore.items = moviesStore.items.filter((m) => m.id !== movie.id);
+														moviesStore.refreshFacets();
+													});
+												}}
+											>
+												{#if pendingAction === 'watchlist'}
+													<span class="btn-spinner" aria-hidden="true"></span>
+												{/if}
+												Wish List
+											</button>
+											<button
+												type="button"
+												class="quick-btn quick-btn-drop quick-btn-span"
+												disabled={Boolean(pendingAction)}
+												onclick={(e) => {
+													e.stopPropagation();
+													runCardAction(movie.id, 'delete', async () => {
+														await moviesStore.deleteMovie(movie.id);
+														moviesStore.refreshFacets();
+													});
+												}}
+											>
+												{#if pendingAction === 'delete'}
+													<span class="btn-spinner" aria-hidden="true"></span>
+												{/if}
+												Delete
+											</button>
+										</div>
 									{/if}
 								</div>
 							{/if}
@@ -521,35 +579,86 @@
 		color: var(--text-secondary);
 	}
 
-	.card-footer {
+	.card-bottom {
 		margin-top: auto;
-		padding-top: 6px;
+		padding-top: 8px;
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	.card-footer {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 6px;
 	}
 
+	.rec-add-btn {
+		width: 100%;
+		height: 32px;
+		font-size: 12px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+	}
+
+	.rec-add-btn:disabled {
+		opacity: 0.7;
+		cursor: not-allowed;
+	}
+
 	.card-quick-actions {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 5px;
-		margin-top: 6px;
+		gap: 6px;
 	}
 
 	.quick-btn {
-		height: 24px;
+		height: 32px;
+		padding: 0 8px;
 		border: 1px solid var(--border-subtle);
-		border-radius: 4px;
+		border-radius: 6px;
 		background: var(--bg-primary);
 		color: var(--text-primary);
-		font-size: 10.5px;
+		font-size: 11.5px;
 		font-weight: 500;
 		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 5px;
+		white-space: nowrap;
 	}
 
-	.quick-btn:hover {
+	.quick-btn:hover:not(:disabled) {
 		opacity: 0.9;
+	}
+
+	.quick-btn:disabled {
+		opacity: 0.65;
+		cursor: not-allowed;
+	}
+
+	.quick-btn-span {
+		grid-column: span 2;
+	}
+
+	.btn-spinner {
+		width: 12px;
+		height: 12px;
+		border: 1.5px solid currentColor;
+		border-right-color: transparent;
+		border-radius: 999px;
+		animation: btn-spin 0.65s linear infinite;
+		flex-shrink: 0;
+	}
+
+	@keyframes btn-spin {
+		to {
+			transform: rotate(360deg);
+		}
 	}
 
 	.quick-btn-watched {

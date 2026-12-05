@@ -128,7 +128,7 @@
 </script>
 
 <svelte:head>
-	<title>Add Flashcard Note — The Commons</title>
+	<title>The Commons</title>
 </svelte:head>
 
 <div class="note-creator-page">

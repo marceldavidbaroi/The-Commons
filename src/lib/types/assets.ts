@@ -1,9 +1,10 @@
-export type AssetStatus = 'active' | 'broken' | 'sold' | 'lost' | 'gifted';
+export type AssetStatus = 'active' | 'retired' | 'broken' | 'sold' | 'lost' | 'gifted';
 
 export type AssetStatusTab = 'all' | 'active' | 'retired';
 
 export const ASSET_STATUSES: readonly AssetStatus[] = [
 	'active',
+	'retired',
 	'broken',
 	'sold',
 	'lost',

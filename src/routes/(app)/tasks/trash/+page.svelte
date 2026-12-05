@@ -64,7 +64,7 @@
 </script>
 
 <svelte:head>
-  <title>Trash — Tasks — The Commons</title>
+  <title>The Commons</title>
 </svelte:head>
 
 <div class="tasks-container" style="max-width: 900px;">

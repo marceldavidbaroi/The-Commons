@@ -2,6 +2,10 @@
 	import { fade, scale } from "svelte/transition";
 	import { cubicOut } from "svelte/easing";
 	import type { DeckRecord, CardTypeRecord } from "$lib/types/flashcards";
+	import {
+		extractNormalizedFrontWord,
+		fetchDeckFrontWords,
+	} from "$lib/services/flashcards-service";
 
 	let {
 		isOpen = false,
@@ -29,6 +33,7 @@
 	let isUploading = $state(false);
 	let errorMessage = $state<string | null>(null);
 	let successCount = $state<number | null>(null);
+	let skippedCount = $state<number>(0);
 	let showAiPrompt = $state(false);
 	let copiedPrompt = $state(false);
 
@@ -51,6 +56,7 @@
 		if (isOpen && deck) {
 			errorMessage = null;
 			successCount = null;
+			skippedCount = 0;
 			showAiPrompt = false;
 			copiedPrompt = false;
 			csvFile = null;
@@ -167,17 +173,26 @@
 				if (type === "title" || idx === 0 || lowerLabel.includes("front") || lowerLabel.includes("prompt")) {
 					return `- "${label}": The corrected word (Title Case, plain text).`;
 				}
-				if (type === "description" || idx === 1 || lowerLabel.includes("back") || lowerLabel.includes("answer") || lowerLabel.includes("definition")) {
+				if (lowerLabel.includes("example")) {
+					return `- "${label}": Exactly 3 bulleted everyday examples formatted as:
+  - Example 1
+  - Example 2
+  - Example 3
+  (do NOT include headers like "### Everyday Examples").`;
+				}
+				if (lowerLabel.includes("eli5") || lowerLabel.includes("etl5")) {
+					return `- "${label}": Simple ELI5 (Explain Like I'm 5) explanation in plain, easy-to-grasp language (do NOT include labels or markdown headers).`;
+				}
+				if (lowerLabel.includes("enrich")) {
+					return `- "${label}": Enriched context — nuance, common synonyms/collocations, and practical usage notes (do NOT include labels or markdown headers).`;
+				}
+				if (idx === 1 || lowerLabel.includes("back") || lowerLabel.includes("answer") || lowerLabel.includes("definition")) {
 					return `- "${label}": Plain definition only (do NOT include labels or markdown headers like "### Definition").`;
 				}
 				if (type === "date") {
 					return `- "${label}": Date formatted as YYYY-MM-DD.`;
 				}
-				return `- "${label}": Exactly 3 bulleted everyday examples formatted as:
-  - Example 1
-  - Example 2
-  - Example 3
-  (do NOT include headers like "### Everyday Examples").`;
+				return `- "${label}": Concise, plain content for ${label} (do NOT include markdown headers).`;
 			})
 			.join("\n");
 
@@ -187,7 +202,8 @@ Task:
 1. Fix any typos or misspellings in the provided list of words.
 2. Provide a clear, simple definition for each word.
 3. Provide 3 simple, day-to-day example sentences for each word.
-4. Output the result directly as a downloadable CSV file using Python, and also provide the raw CSV code block.
+4. Provide an ELI5 (Explain Like I'm 5) explanation and enriched context (nuance, synonyms, or usage notes) for the corresponding columns.
+5. Output the result directly as a downloadable CSV file using Python, and also provide the raw CSV code block.
 
 CSV Specifications:
 1. Header row (must match exactly):
@@ -365,8 +381,31 @@ Here are the words:
 				return;
 			}
 
-			await onUpload(deck.id, activeCardType.id, itemsToUpload);
-			successCount = itemsToUpload.length;
+			const frontKey = schemaFields[0]?.label || schemaFields[0]?.name || "field_0";
+			const existingFronts = await fetchDeckFrontWords(deck.id, frontKey);
+			const seen = new Set<string>(existingFronts);
+			const uniqueItems: Record<string, string>[] = [];
+			let skippedDuplicates = 0;
+
+			for (const item of itemsToUpload) {
+				const normFront = extractNormalizedFrontWord(item, frontKey);
+				if (normFront && seen.has(normFront)) {
+					skippedDuplicates++;
+					continue;
+				}
+				if (normFront) seen.add(normFront);
+				uniqueItems.push(item);
+			}
+
+			if (uniqueItems.length === 0) {
+				errorMessage = `All ${skippedDuplicates} row(s) already exist in this deck.`;
+				isUploading = false;
+				return;
+			}
+
+			await onUpload(deck.id, activeCardType.id, uniqueItems);
+			successCount = uniqueItems.length;
+			skippedCount = skippedDuplicates;
 			setTimeout(() => {
 				onClose();
 			}, 1200);
@@ -451,7 +490,12 @@ Here are the words:
 							<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
 							<polyline points="22 4 12 14.01 9 11.01" />
 						</svg>
-						<span>Successfully imported {successCount} cards!</span>
+						<span>
+							Successfully imported {successCount} cards!
+							{#if skippedCount > 0}
+								({skippedCount} duplicate{skippedCount === 1 ? "" : "s"} skipped)
+							{/if}
+						</span>
 					</div>
 				{/if}
 

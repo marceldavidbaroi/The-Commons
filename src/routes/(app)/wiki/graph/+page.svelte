@@ -18,7 +18,7 @@
 </script>
 
 <svelte:head>
-	<title>Graph View — The Commons</title>
+	<title>The Commons</title>
 </svelte:head>
 
 <div class="full-graph-page">

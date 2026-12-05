@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import DatePicker from '$lib/components/DatePicker.svelte';
 	import AssetRepairsSection from '$lib/components/assets/AssetRepairsSection.svelte';
 	import {
 		ASSET_CATEGORY_PRESETS,
@@ -56,6 +55,7 @@
 		event.preventDefault();
 		const trimmedName = name.trim();
 		const trimmedPurchaseDate = purchaseDate.trim();
+		const trimmedRetiredDate = retiredDate.trim();
 		const parsedPrice = Number(purchasePrice);
 		const parsedWarranty = Math.max(0, parseInt(warrantyMonths || '0', 10) || 0);
 		const parsedTargetMonths = Math.max(1, parseInt(targetMonths || '36', 10) || 36);
@@ -64,6 +64,11 @@
 
 		if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmedPurchaseDate)) {
 			errorMsg = 'Purchase date must be in YYYY-MM-DD format.';
+			return;
+		}
+
+		if (status !== 'active' && trimmedRetiredDate && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedRetiredDate)) {
+			errorMsg = 'Retired date must be in YYYY-MM-DD format.';
 			return;
 		}
 
@@ -83,7 +88,7 @@
 				warranty_months: parsedWarranty,
 				target_days: computedTargetDays,
 				status,
-				retired_date: status === 'active' ? null : retiredDate.trim() || null,
+				retired_date: status === 'active' ? null : trimmedRetiredDate || null,
 				resale_amount: parsedResale,
 				notes: notes.trim() || null
 			};
@@ -224,7 +229,16 @@
 
 				<div class="assets-field">
 					<label class="assets-label" for="asset-status">Status</label>
-					<select id="asset-status" class="assets-select" bind:value={status}>
+					<select
+						id="asset-status"
+						class="assets-select"
+						bind:value={status}
+						onchange={() => {
+							if (status !== 'active' && !retiredDate) {
+								retiredDate = getTodayIsoDate();
+							}
+						}}
+					>
 						{#each ASSET_STATUSES as st (st)}
 							<option value={st}>{st}</option>
 						{/each}
@@ -233,8 +247,19 @@
 
 				{#if status !== 'active'}
 					<div class="assets-field">
-						<span class="assets-label">Retired Date (Optional)</span>
-						<DatePicker bind:value={retiredDate} label="Retired date" placeholder="Optional..." />
+						<label class="assets-label" for="asset-retired-date">
+							Retired Date (Optional, YYYY-MM-DD)
+						</label>
+						<input
+							id="asset-retired-date"
+							type="text"
+							inputmode="numeric"
+							placeholder="YYYY-MM-DD"
+							pattern="\d&#123;4&#125;-\d&#123;2&#125;-\d&#123;2&#125;"
+							maxlength="10"
+							class="assets-input"
+							bind:value={retiredDate}
+						/>
 					</div>
 				{/if}
 
