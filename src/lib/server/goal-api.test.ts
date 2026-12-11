@@ -59,6 +59,10 @@ function createMockSupabase(resolver: (table: string, state: MockQueryState) => 
 					state.filters.push({ op: 'in', col, val });
 					return chain;
 				},
+				gt(col: string, val: unknown) {
+					state.filters.push({ op: 'gt', col, val });
+					return chain;
+				},
 				or(expr: string) {
 					state.filters.push({ op: 'or', col: '', val: expr });
 					return chain;
@@ -104,6 +108,7 @@ vi.mock('@supabase/supabase-js', () => ({
 // Import route handlers after mocks are set up
 import { GET as listGoals } from '../../routes/api/v1/goals/+server';
 import { GET as getGoal, PATCH as patchGoal } from '../../routes/api/v1/goals/[goalId]/+server';
+import { GET as syncGoal } from '../../routes/api/v1/goals/[goalId]/sync/+server';
 import { POST as createMilestone } from '../../routes/api/v1/goals/[goalId]/milestones/+server';
 import {
 	PATCH as patchMilestone,
@@ -556,5 +561,85 @@ describe('Public API v1 endpoints', () => {
 		} as never);
 		expect(delRes.status).toBe(200);
 		expect(captured.payload).toEqual({ status: 'cut', completed_at: null });
+	});
+
+	it('GET /goals/[goalId]/sync returns only delta changes since timestamp and rejects invalid since', async () => {
+		setupClient((table, state) => {
+			if (table === 'goals') {
+				return {
+					data: {
+						id: 1,
+						user_id: 'user-1',
+						title: 'Proj A',
+						updated_at: '2026-12-10T00:00:00.000Z'
+					},
+					error: null
+				};
+			}
+			if (table === 'milestones') {
+				return {
+					data: [
+						{ id: 5, goal_id: 1, title: 'M1', updated_at: '2026-12-10T00:00:00.000Z' }
+					],
+					error: null
+				};
+			}
+			if (table === 'definition_of_done_items') {
+				return {
+					data: [
+						{ id: 9, goal_id: 1, criterion: 'Done', updated_at: '2026-12-10T00:00:00.000Z' }
+					],
+					error: null
+				};
+			}
+			if (table === 'goal_modules') {
+				return {
+					data: [
+						{ id: 12, milestone_id: 5, title: 'Mod 1', updated_at: '2026-12-10T00:00:00.000Z' },
+						{ id: 13, milestone_id: 5, title: 'Mod 2', updated_at: '2026-12-10T00:00:00.000Z' }
+					],
+					error: null
+				};
+			}
+			if (table === 'goal_tasks') {
+				if (state.selectCols === 'module_id') {
+					return { data: [{ module_id: 12 }], error: null };
+				}
+				return {
+					data: [
+						{
+							id: 100,
+							module_id: 12,
+							title: 'Updated task',
+							status: 'done',
+							updated_at: '2026-12-11T10:00:00.000Z'
+						}
+					],
+					error: null
+				};
+			}
+			return undefined;
+		});
+
+		const badSince = await syncGoal({
+			params: { goalId: '1' },
+			request: authRequest('http://localhost/api/v1/goals/1/sync?since=not-a-date'),
+			url: new URL('http://localhost/api/v1/goals/1/sync?since=not-a-date')
+		} as never);
+		expect(badSince.status).toBe(400);
+
+		const deltaRes = await syncGoal({
+			params: { goalId: '1' },
+			request: authRequest('http://localhost/api/v1/goals/1/sync?since=2026-12-11T00:00:00Z'),
+			url: new URL('http://localhost/api/v1/goals/1/sync?since=2026-12-11T00:00:00Z')
+		} as never);
+		expect(deltaRes.status).toBe(200);
+		const json = await deltaRes.json();
+		expect(json.goal).toBeNull();
+		expect(json.dod_items).toBeNull();
+		expect(json.milestones).toEqual([]);
+		expect(json.modules).toHaveLength(1);
+		expect(json.modules[0].id).toBe(12);
+		expect(json.modules[0].tasks).toHaveLength(1);
 	});
 });

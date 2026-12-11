@@ -104,7 +104,8 @@ All endpoints require:
 Authorization: Bearer tc_goal_<token>
 Content-Type: application/json
 ```
-- **Error Envelope:** Non-2xx responses (`400`, `401`, `403`, `404`, `422`) return `{ "error": { "code": "<string>", "message": "<string>" } }`.
+- **Error Envelope:** Non-2xx responses (`400`, `401`, `403`, `404`, `409`, `422`) return `{ "error": { "code": "<string>", "message": "<string>" } }`.
+- **Long-Form Text Format:** All long-form text fields (`goals.north_star`, `goals.final_outcome`, `milestones.retrospective_note`, `goal_modules.description`, `dod_items.criterion`, and `goal_tasks.{description, acceptance_note, resolution_note}`) use **GitHub-Flavored Markdown (GFM)** (including ```` ```mermaid ```` blocks for `flowchart`, `sequenceDiagram`, and `stateDiagram-v2`, never raw HTML) across `/api/v1/*`, `.commons/*.json`, and the Goals UI.
 - **`last_used_at` Tracking:** Updated on authenticated requests, throttled to once every 5 minutes per token to avoid unnecessary DB writes on reads.
 
 ### 5.1 `GET /api/v1/goals`
@@ -116,6 +117,12 @@ Lists goals accessible to the token (filtered by `user_id` and token's `goal_id`
 Returns full goal detail, milestones, `definition_of_done_items`, modules, and tasks (including `description`, `resolution_note`, `external_ref`, `source`).
 - **Query Params:** `task_status` (optional comma-separated filter, e.g. `todo,in_progress`). When omitted, excludes `'cut'` tasks by default.
 - **Response:** `GoalDetail` with nested `milestones` → `modules` → `tasks`.
+
+### 5.2a `GET /api/v1/goals/[goalId]/sync`
+Returns only records changed since `since` (ISO-8601 timestamp) for lightweight file-wise delta sync.
+- **Query Params:** `since` (optional ISO-8601 timestamp; when omitted, returns the full initial snapshot).
+- **Response:** `{ "server_time": string, "since": string | null, "goal": GoalDetail | null, "dod_items": DefinitionOfDoneItem[] | null, "milestones": MilestoneSummary[], "modules": GoalModuleWithTasks[] }`.
+  - Unchanged `goal` / `dod_items` return `null`; unchanged `milestones` / `modules` are omitted (`[]`). If any task in a module changed (`task.updated_at > since`), that module is included with its non-cut tasks.
 
 ### 5.3 `PATCH /api/v1/goals/[goalId]`
 Updates details of the goal scoped to the token (Goal creation via API is **not** allowed; goals are created in The Commons UI). Requires `read_write` scope.
@@ -191,6 +198,7 @@ Safely removes a task from active work. Requires `read_write` scope.
 ### 6.1 Goal Create / Edit & Detail Entry
 - Add **`Project Key`** input (`project_key`), auto-populated as a URL-safe slug from `title` until manually edited.
 - On the **Goal Detail** page (`/goal/[id]`), display an **Access Tokens** button/link in the header that navigates to `/goal/[id]/tokens`.
+- Archived goals (`status === 'archived'`) can be permanently deleted from `/goals` or `/goal/[id]` via a typed confirmation dialog (`DeleteGoalDialog`).
 
 ### 6.2 Project Access Tokens Page (`/goal/[id]/tokens`)
 - Displays `project_key` (editable) and a **Copy Setup Prompt** button (secret-free prompt to bootstrap the target repo).
@@ -233,13 +241,21 @@ In any target repository (e.g. `brandwala-wholesale-quasar-v2`):
    Set up The Commons Goal & Task Sync for this repository:
 
    1. Environment (never commit secrets):
-      - Ensure `.env` is in `.gitignore`.
+      - Ensure `.env` and `.commons/.sync-state.json` are in `.gitignore`.
+      - Commit `.commons/` (`goal.json`, `dod.json`, `milestones/*.json`, `modules/*.json`) to git for future reference.
       - Verify/add in `.env`:
         THE_COMMONS_API_URL=https://<the-commons-domain>/api/v1
         THE_COMMONS_PROJECT_KEY=<project_key>
         THE_COMMONS_GOAL_TOKEN=<paste-your-tc_goal_-token>
 
-   2. Add a project rule or skill (e.g. `.agents/skills/commons-goals/SKILL.md` or `AGENTS.md`) with these instructions:
+   2. Local Workspace Cache & File-Wise Sync (`.commons/`):
+      - Maintain `.commons/` (`goal.json`, `dod.json`, `milestones/m-<id>-<slug>.json`, `modules/mod-<id>-<slug>.json`) and gitignore `.commons/.sync-state.json`.
+      - **Enforce Delta Pull:** Always call `GET $THE_COMMONS_API_URL/goals/<goalId>/sync?since=<last_sync_at>` so only changed files are downloaded and updated.
+      - Sync file-wise on push using SHA-256 `hash` + `updated_at` (abort & warn on conflict).
+
+   3. Add a project rule or skill (e.g. `.agents/skills/commons-goals/SKILL.md` or `AGENTS.md`) with these instructions:
+      - **Plain, Human-Understandable English (Mandatory):** Write `north_star`, `final_outcome`, titles, `description`, `acceptance_note`, `resolution_note`, `retrospective_note`, and DoD criteria in clear, everyday English for non-technical end users (avoid developer jargon, raw file paths, or symbol names; put commit SHAs/branches in `external_ref` only).
+      - **GitHub-Flavored Markdown (GFM) & Mermaid Format (Mandatory):** Write all long-form fields (`goals.north_star`, `goals.final_outcome`, `milestones.retrospective_note`, `modules.description`, `dod_items.criterion`, and `tasks.{description, acceptance_note, resolution_note}`) in clean **GitHub-Flavored Markdown (GFM)** (including ```` ```mermaid ```` blocks for `flowchart`, `sequenceDiagram`, and `stateDiagram-v2`) — never raw HTML. Scope Milestone DoD items with `milestone_id` (or `null` for Goal-level DoD).
       - Auth header: `Authorization: Bearer $THE_COMMONS_GOAL_TOKEN` (`Content-Type: application/json`)
       - Goal ID: `<goalId>` (cannot create new goals via API; can update goal details and create/update milestones, modules, and tasks).
       - Endpoints & Workflow:
@@ -265,8 +281,33 @@ In any target repository (e.g. `brandwala-wholesale-quasar-v2`):
    Use THE_COMMONS_API_URL and THE_COMMONS_GOAL_TOKEN from .env:
    1. Mark it in_progress via PATCH /tasks/<taskId>.
    2. Implement the fix/feature and verify with local tests/typecheck.
-   3. Mark it done via PATCH /tasks/<taskId> with actual_minutes, resolution_note, and external_ref.
+   3. Mark it done via PATCH /tasks/<taskId> with actual_minutes, resolution_note (clean GitHub-Flavored Markdown, no raw HTML), and external_ref.
    ```
+
+### 7.5 Local Workspace Cache & File-Wise Sync (`.commons/`)
+
+To minimize LLM token usage and HTTP round-trips during active development, target repositories can maintain a local `.commons/` folder and sync file-wise on demand instead of calling `/api/v1/*` on every task transition:
+
+- **Folder Layout:**
+  ```text
+  .commons/
+    goal.json                 # goal metadata + project_key
+    dod.json                  # definition of done items
+    milestones/
+      m-<id>-<slug>.json      # milestone metadata
+    modules/
+      mod-<id>-<slug>.json    # module + its tasks
+    .sync-state.json          # { [filePath]: { hash, last_synced_at, remote_updated_at } }
+  ```
+- **File-Wise Change Detection (`hash` + `updated_at`):**
+  - Relying solely on OS `mtime` breaks on `git checkout` or `git pull`. Instead, `.sync-state.json` stores each file's SHA-256 `hash`, `last_synced_at`, and `remote_updated_at`.
+  - **Push (`sync push` / `sync push --file <path>`):** Hashes each local file and only sends `POST`/`PATCH` for files whose hash differs from `.sync-state.json`.
+  - **Pull (`sync pull`):** Calls `GET /api/v1/goals/[goalId]/sync?since=<last_sync_at>` so only records with `updated_at > since` are downloaded and written.
+- **Design Decisions:**
+  - **Format & Granularity:** JSON (`.json`) files, with per-module granularity (`modules/mod-<id>-<slug>.json` containing the module and its tasks).
+  - **Git Tracking:** Commit `.commons/` (`goal.json`, `dod.json`, `milestones/*.json`, `modules/*.json`) to git for future use cases; gitignore only `.commons/.sync-state.json` (per-machine sync metadata).
+  - **Conflict Handling:** Abort & warn if both the local file (hash changed) and remote record (`remote.updated_at > last_synced_at`) changed since the last sync.
+- **Schema & Tooling:** All 5 goal tables (`goals`, `milestones`, `goal_modules`, `goal_tasks`, `definition_of_done_items`) include `updated_at` triggers; `/goal/[id]/tokens` provides a **Copy Sync Script** button (`scripts/commons-sync.mjs`) supporting `pull`, `push`, and `push --file <path>`.
 
 ---
 

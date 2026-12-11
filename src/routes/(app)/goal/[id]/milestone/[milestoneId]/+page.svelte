@@ -10,8 +10,11 @@
 	import GoalModuleCard from '$lib/components/goals/GoalModuleCard.svelte';
 	import RichNoteDrawer from '$lib/components/goals/RichNoteDrawer.svelte';
 	import TaskDetailDrawer from '$lib/components/goals/TaskDetailDrawer.svelte';
+	import MarkdownView from '$lib/components/ui/MarkdownView.svelte';
+	import { markdownToPlainText } from '$lib/utils/markdown';
 
 	let errorMsg = $state<string | null>(null);
+	let copiedMilestoneMd = $state(false);
 	let newModuleTitle = $state('');
 	let addingModule = $state(false);
 	let deleteDialogOpen = $state(false);
@@ -49,12 +52,7 @@
 			: null
 	);
 
-	function stripHtml(html: string | null): string {
-		if (!html) return '';
-		return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-	}
-
-	const retroPreview = $derived(stripHtml(goalsStore.milestoneDraft?.retrospective_note ?? null));
+	const retroPreview = $derived(markdownToPlainText(goalsStore.milestoneDraft?.retrospective_note ?? null));
 
 	const goalId = $derived(Number($page.params.id));
 	const milestoneId = $derived(Number($page.params.milestoneId));
@@ -80,6 +78,38 @@
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Failed to save milestone';
 		}
+	}
+
+	async function handleCopyMilestoneMarkdown() {
+		const draft = goalsStore.milestoneDraft;
+		if (!draft) return;
+		const lines = [`# ${draft.title} (${draft.status})`];
+		if (draft.retrospective_note?.trim()) {
+			lines.push('', '## Retrospective', '', draft.retrospective_note.trim());
+		}
+		if (draft.dod_items.length > 0) {
+			lines.push('', '## Definition of Done');
+			for (const item of draft.dod_items) {
+				lines.push(`- [${item.is_done ? 'x' : ' '}] ${item.criterion}`);
+			}
+		}
+		for (const mod of draft.modules) {
+			lines.push('', `## Module: ${mod.title}`);
+			if (mod.description?.trim()) {
+				lines.push('', mod.description.trim());
+			}
+			if (mod.tasks.length > 0) {
+				lines.push('', '### Tasks');
+				for (const t of mod.tasks) {
+					lines.push(`- [${t.status === 'done' ? 'x' : ' '}] ${t.title} (${t.status})`);
+				}
+			}
+		}
+		await navigator.clipboard.writeText(lines.join('\n'));
+		copiedMilestoneMd = true;
+		setTimeout(() => {
+			copiedMilestoneMd = false;
+		}, 2000);
 	}
 
 	async function handleAddModule(e: SubmitEvent) {
@@ -195,6 +225,14 @@
 							placeholder="Milestone Title"
 							class="goals-title-input"
 						/>
+						<button
+							type="button"
+							onclick={handleCopyMilestoneMarkdown}
+							class="goals-btn-secondary goals-btn-sm"
+							title="Copy milestone as Markdown"
+						>
+							{copiedMilestoneMd ? 'Copied!' : 'Copy MD'}
+						</button>
 						<select
 							bind:value={draft.status}
 							aria-label="Milestone status"
@@ -241,15 +279,9 @@
 							</button>
 						</div>
 						{#if retroPreview}
-							<button
-								type="button"
-								onclick={() => (activeDrawer = { type: 'retro' })}
-								class="goals-module-note-preview"
-								style="width: 100%; text-align: left;"
-								title="Open retrospective note"
-							>
-								{retroPreview}
-							</button>
+							<div class="goals-markdown-box" style="padding: 10px 12px;">
+								<MarkdownView content={draft.retrospective_note} />
+							</div>
 						{:else}
 							<button
 								type="button"
@@ -416,13 +448,13 @@
 			? 'Task Note Editor'
 			: 'Module Note Editor'}
 	onClose={() => (activeDrawer = null)}
-	onChange={(html) => {
+	onChange={(markdown) => {
 		if (activeDrawer?.type === 'retro' && goalsStore.milestoneDraft) {
-			goalsStore.milestoneDraft.retrospective_note = html;
+			goalsStore.milestoneDraft.retrospective_note = markdown;
 		} else if (activeNoteTask) {
-			activeNoteTask.acceptance_note = html;
+			activeNoteTask.acceptance_note = markdown;
 		} else if (activeNoteModule) {
-			activeNoteModule.description = html;
+			activeNoteModule.description = markdown;
 		}
 	}}
 />

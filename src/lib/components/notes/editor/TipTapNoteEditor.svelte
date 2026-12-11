@@ -12,8 +12,7 @@
 	import { TableRow } from '@tiptap/extension-table-row';
 	import { TableCell } from '@tiptap/extension-table-cell';
 	import { TableHeader } from '@tiptap/extension-table-header';
-	import { marked } from 'marked';
-	import TurndownService from 'turndown';
+	import { mdToHtml as baseMdToHtml, htmlToMd as baseHtmlToMd } from '$lib/utils/markdown';
 	import type { Note } from '$lib/types/notes';
 	import { notesStore } from '$lib/state/notes.svelte';
 	import { WikiLink } from './wikiLinkExtension';
@@ -49,66 +48,12 @@
 	let currentNoteId = $state(untrack(() => note.id));
 	let inTable = $state(false);
 
-	const turndown = new TurndownService({
-		headingStyle: 'atx',
-		codeBlockStyle: 'fenced',
-		bulletListMarker: '-'
-	});
-
-	// Preserve TipTap task list checkboxes in Markdown
-	turndown.addRule('taskListItem', {
-		filter: (node) =>
-			node.nodeName === 'LI' && node.getAttribute('data-type') === 'taskItem',
-		replacement: (content, node) => {
-			const el = node as HTMLElement;
-			const checked = el.getAttribute('data-checked') === 'true';
-			const clean = content.replace(/^\s+|\s+$/g, '').replace(/\n+/g, '\n  ');
-			return `- [${checked ? 'x' : ' '}] ${clean}\n`;
-		}
-	});
-
-	// Preserve GFM tables in Markdown
-	turndown.addRule('gfmTable', {
-		filter: 'table',
-		replacement: (_content, node) => {
-			const table = node as HTMLTableElement;
-			const rows = Array.from(table.querySelectorAll('tr'));
-			if (rows.length === 0) return '';
-
-			const mdRows = rows.map((tr) => {
-				const cells = Array.from(tr.querySelectorAll('th, td')).map((cell) =>
-					(cell.textContent ?? '').trim().replace(/\|/g, '\\|').replace(/\n+/g, ' ')
-				);
-				return `| ${cells.join(' | ')} |`;
-			});
-
-			const colCount = rows[0].querySelectorAll('th, td').length;
-			const separator = `| ${Array(colCount).fill('---').join(' | ')} |`;
-			return `\n${mdRows[0]}\n${separator}\n${mdRows.slice(1).join('\n')}\n\n`;
-		}
-	});
-
-	// Preserve [[WikiLink]] syntax in Markdown
-	turndown.addRule('wikiLink', {
-		filter: (node) =>
-			node.nodeName === 'SPAN' && node.hasAttribute('data-wiki-target'),
-		replacement: (_content, node) => {
-			const target = (node as HTMLElement).getAttribute('data-wiki-target') ?? '';
-			return `[[${target}]]`;
-		}
-	});
-
 	function mdToHtml(md: string): string {
-		if (!md) return '';
-		const withWikiLinks = md.replace(
-			/\[\[([^\]]+)\]\]/g,
-			(_m, target) => `<span data-wiki-target="${target.replace(/"/g, '&quot;')}">[[${target}]]</span>`
-		);
-		return marked.parse(withWikiLinks, { async: false, gfm: true, breaks: true }) as string;
+		return baseMdToHtml(md, { wikiLinks: true });
 	}
 
 	function htmlToMd(html: string): string {
-		return turndown.turndown(html);
+		return baseHtmlToMd(html, { wikiLinks: true });
 	}
 
 	const isUnsaved = $derived(notesStore.unsavedNotes.has(note.id));

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { GoalModuleStatus, GoalModuleWithTasks, GoalTask, GoalTaskStatus } from '$lib/types/goals';
 	import { buildTaskAiPrompt } from '$lib/utils/goal-prompts';
+	import { markdownToPlainText } from '$lib/utils/markdown';
+	import MarkdownView from '$lib/components/ui/MarkdownView.svelte';
 
 	interface Props {
 		module: GoalModuleWithTasks;
@@ -51,6 +53,27 @@
 	let loadingMore = $state(false);
 	let deletingTaskId = $state<number | null>(null);
 	let copiedTaskId = $state<number | null>(null);
+	let specExpanded = $state(false);
+	let copiedModuleMd = $state(false);
+
+	async function handleCopyModuleMarkdown() {
+		const lines = [`# ${module.title}`];
+		if (module.description?.trim()) {
+			lines.push('', module.description.trim());
+		}
+		if (module.tasks.length > 0) {
+			lines.push('', '## Tasks');
+			for (const t of module.tasks) {
+				const check = t.status === 'done' ? 'x' : ' ';
+				lines.push(`- [${check}] ${t.title} (${t.status})`);
+			}
+		}
+		await navigator.clipboard.writeText(lines.join('\n'));
+		copiedModuleMd = true;
+		setTimeout(() => {
+			copiedModuleMd = false;
+		}, 2000);
+	}
 
 	const MODULE_STATUSES: GoalModuleStatus[] = ['pending', 'in_progress', 'completed', 'deferred'];
 	const TASK_STATUSES: GoalTaskStatus[] = ['todo', 'in_progress', 'done', 'cut'];
@@ -106,12 +129,7 @@
 		}
 	}
 
-	function stripHtml(html: string | null): string {
-		if (!html) return '';
-		return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-	}
-
-	const notePreview = $derived(stripHtml(module.description));
+	const notePreview = $derived(markdownToPlainText(module.description));
 </script>
 
 <div class="goals-module-card">
@@ -157,11 +175,27 @@
 			/>
 			<button
 				type="button"
-				onclick={() => onOpenNote(module.id)}
+				onclick={() => (notePreview ? (specExpanded = !specExpanded) : onOpenNote(module.id))}
 				class="goals-btn-secondary goals-btn-sm {notePreview ? 'goals-btn-has-note' : ''}"
-				title={notePreview ? 'View / edit module note' : 'Add module note'}
+				title={notePreview ? (specExpanded ? 'Collapse module spec' : 'Expand module spec') : 'Add module spec'}
 			>
-				{notePreview ? 'Note •' : '+ Note'}
+				{notePreview ? (specExpanded ? 'Hide Spec' : 'Read Spec •') : '+ Spec'}
+			</button>
+			<button
+				type="button"
+				onclick={() => onOpenNote(module.id)}
+				class="goals-btn-secondary goals-btn-sm"
+				title="Open module spec drawer"
+			>
+				Edit
+			</button>
+			<button
+				type="button"
+				onclick={handleCopyModuleMarkdown}
+				class="goals-btn-secondary goals-btn-sm"
+				title="Copy module as Markdown"
+			>
+				{copiedModuleMd ? 'Copied!' : 'Copy MD'}
 			</button>
 			<select
 				bind:value={module.status}
@@ -181,15 +215,41 @@
 				Delete
 			</button>
 		</div>
-		{#if notePreview}
+		{#if notePreview && !specExpanded}
 			<button
 				type="button"
-				onclick={() => onOpenNote(module.id)}
+				onclick={() => (specExpanded = true)}
 				class="goals-module-note-preview"
-				title="Open module note"
+				title="Expand module spec"
 			>
 				{notePreview}
 			</button>
+		{:else if specExpanded && module.description}
+			<div
+				class="goals-markdown-box"
+				style="margin-top: 8px; padding: 14px 16px; width: 100%; box-sizing: border-box;"
+			>
+				<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;">
+					<span class="goals-field-label" style="margin: 0;">Module Specification</span>
+					<div style="display: flex; gap: 6px;">
+						<button
+							type="button"
+							onclick={() => onOpenNote(module.id)}
+							class="goals-btn-secondary goals-btn-sm"
+						>
+							Edit Spec
+						</button>
+						<button
+							type="button"
+							onclick={() => (specExpanded = false)}
+							class="goals-btn-secondary goals-btn-sm"
+						>
+							Collapse
+						</button>
+					</div>
+				</div>
+				<MarkdownView content={module.description} />
+			</div>
 		{/if}
 	</div>
 
@@ -258,10 +318,10 @@
 							<button
 								type="button"
 								onclick={() => onOpenTaskNote(module.id, task.id)}
-								class="goals-btn-secondary goals-btn-sm {stripHtml(task.acceptance_note) ? 'goals-btn-has-note' : ''}"
-								title={stripHtml(task.acceptance_note) ? 'View / edit task note' : 'Add task note'}
+								class="goals-btn-secondary goals-btn-sm {markdownToPlainText(task.acceptance_note) ? 'goals-btn-has-note' : ''}"
+								title={markdownToPlainText(task.acceptance_note) ? 'View / edit task note' : 'Add task note'}
 							>
-								{stripHtml(task.acceptance_note) ? 'Note •' : '+ Note'}
+								{markdownToPlainText(task.acceptance_note) ? 'Note •' : '+ Note'}
 							</button>
 
 							{#if onOpenTaskDetail}

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/stores';
+	import { env } from '$env/dynamic/public';
 	import { goalsStore } from '$lib/state/goals.svelte';
 	import {
 		fetchGoalApiTokens,
@@ -12,6 +13,7 @@
 		ProvisionedGoalApiToken
 	} from '$lib/types/goals';
 	import {
+		buildCommonsSyncScript,
 		buildSetupPrompt,
 		PROJECT_KEY_SLUG_REGEX
 	} from '$lib/utils/goal-prompts';
@@ -38,11 +40,11 @@
 	let copiedToken = $state(false);
 	let copiedEnv = $state(false);
 	let copiedPrompt = $state(false);
+	let copiedSyncScript = $state(false);
 	let revokingId = $state<number | null>(null);
 
-	const apiBaseUrl = $derived(
-		typeof window !== 'undefined' ? `${window.location.origin}/api/v1` : '/api/v1'
-	);
+	const PROD_APP_URL = 'https://the-commons-cl5.pages.dev';
+	const apiBaseUrl = `${(env.PUBLIC_APP_URL || PROD_APP_URL).replace(/\/+$/, '')}/api/v1`;
 
 	const envSnippet = $derived(
 		revealedToken
@@ -147,7 +149,7 @@
 		}
 	}
 
-	async function copyText(text: string, which: 'token' | 'env' | 'prompt') {
+	async function copyText(text: string, which: 'token' | 'env' | 'prompt' | 'sync') {
 		await navigator.clipboard.writeText(text);
 		if (which === 'token') {
 			copiedToken = true;
@@ -155,10 +157,18 @@
 		} else if (which === 'env') {
 			copiedEnv = true;
 			setTimeout(() => (copiedEnv = false), 2000);
+		} else if (which === 'sync') {
+			copiedSyncScript = true;
+			setTimeout(() => (copiedSyncScript = false), 2000);
 		} else {
 			copiedPrompt = true;
 			setTimeout(() => (copiedPrompt = false), 2000);
 		}
+	}
+
+	async function handleCopySyncScript() {
+		if (!Number.isFinite(goalId)) return;
+		await copyText(buildCommonsSyncScript(goalId), 'sync');
 	}
 
 	async function handleCopySetupPrompt() {
@@ -181,6 +191,9 @@
 		<div class="goals-sticky-bar-inner">
 			<a href={`/goal/${goalId}`} class="goals-back-link">← Back to Goal</a>
 			<div class="goals-bar-actions">
+				<button type="button" onclick={handleCopySyncScript} class="goals-btn-secondary">
+					{copiedSyncScript ? 'Copied Sync Script!' : 'Copy Sync Script'}
+				</button>
 				<button type="button" onclick={handleCopySetupPrompt} class="goals-btn-secondary">
 					{copiedPrompt ? 'Copied Setup Prompt!' : 'Copy Setup Prompt'}
 				</button>

@@ -390,6 +390,7 @@ export type Database = {
           is_done: boolean
           milestone_id: number | null
           sort_order: number
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -401,6 +402,7 @@ export type Database = {
           is_done?: boolean
           milestone_id?: number | null
           sort_order?: number
+          updated_at?: string
         }
         Update: {
           completed_at?: string | null
@@ -411,6 +413,7 @@ export type Database = {
           is_done?: boolean
           milestone_id?: number | null
           sort_order?: number
+          updated_at?: string
         }
         Relationships: [
           {
@@ -820,6 +823,7 @@ export type Database = {
           sort_order: number
           status: string
           title: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -829,6 +833,7 @@ export type Database = {
           sort_order?: number
           status?: string
           title: string
+          updated_at?: string
         }
         Update: {
           description?: string | null
@@ -837,6 +842,7 @@ export type Database = {
           sort_order?: number
           status?: string
           title?: string
+          updated_at?: string
         }
         Relationships: [
           {
@@ -1068,6 +1074,7 @@ export type Database = {
           start_date: string | null
           status: string
           title: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -1080,6 +1087,7 @@ export type Database = {
           start_date?: string | null
           status?: string
           title: string
+          updated_at?: string
         }
         Update: {
           due_date?: string | null
@@ -1091,6 +1099,7 @@ export type Database = {
           start_date?: string | null
           status?: string
           title?: string
+          updated_at?: string
         }
         Relationships: [
           {

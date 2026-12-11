@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { DefinitionOfDoneItem } from '$lib/types/goals';
+	import MarkdownView from '$lib/components/ui/MarkdownView.svelte';
 
 	interface Props {
 		items: DefinitionOfDoneItem[];
@@ -13,6 +14,7 @@
 
 	let newCriterion = $state('');
 	let togglingId = $state<number | null>(null);
+	let editingId = $state<number | null>(null);
 
 	async function handleToggle(item: DefinitionOfDoneItem) {
 		if (item.id < 0 || togglingId === item.id) return;
@@ -112,14 +114,37 @@
 							▼
 						</button>
 					</div>
-					<input
-						type="text"
-						value={item.criterion}
-						oninput={(e) => updateCriterion(item.id, e.currentTarget.value)}
-						placeholder="Binary pass/fail condition..."
-						class="goals-inline-input"
-						style={item.is_done ? 'text-decoration: line-through; opacity: 0.7;' : ''}
-					/>
+					{#if editingId === item.id}
+						<input
+							type="text"
+							value={item.criterion}
+							oninput={(e) => updateCriterion(item.id, e.currentTarget.value)}
+							onblur={() => (editingId = null)}
+							onkeydown={(e) => {
+								if (e.key === 'Enter' || e.key === 'Escape') editingId = null;
+							}}
+							placeholder="Binary pass/fail condition (Markdown supported)..."
+							class="goals-inline-input"
+							style={item.is_done ? 'text-decoration: line-through; opacity: 0.7;' : ''}
+						/>
+					{:else}
+						<div
+							class="goals-inline-input"
+							style="cursor: pointer; padding: 4px 6px; {item.is_done ? 'text-decoration: line-through; opacity: 0.7;' : ''}"
+							ondblclick={() => (editingId = item.id)}
+							title="Double-click or click Edit to modify"
+						>
+							<MarkdownView content={item.criterion} />
+						</div>
+					{/if}
+					<button
+						type="button"
+						onclick={() => (editingId = editingId === item.id ? null : item.id)}
+						class="goals-btn-secondary goals-btn-sm"
+						aria-label={editingId === item.id ? 'Done editing criterion' : 'Edit criterion'}
+					>
+						{editingId === item.id ? 'Done' : 'Edit'}
+					</button>
 					{#if item.is_done && item.completed_by}
 						<span class="goals-count-pill" title={`Completed by ${item.completed_by}`}>
 							{item.completed_by}

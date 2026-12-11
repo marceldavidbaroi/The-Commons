@@ -25,12 +25,12 @@ const GOAL_DETAIL_COLS =
 	'id, user_id, title, project_key, north_star, final_outcome, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at';
 
 const MILESTONE_COLS =
-	'id, goal_id, title, sort_order, start_date, due_date, status, passed_at, retrospective_note';
+	'id, goal_id, title, sort_order, start_date, due_date, status, passed_at, retrospective_note, updated_at';
 
 const DOD_COLS =
-	'id, goal_id, milestone_id, criterion, sort_order, is_done, completed_at, completed_by';
+	'id, goal_id, milestone_id, criterion, sort_order, is_done, completed_at, completed_by, updated_at';
 
-const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status';
+const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status, updated_at';
 
 const TASK_COLS =
 	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
@@ -191,7 +191,7 @@ export async function fetchGoalDetail(
 			.order('id', { ascending: true }),
 		supabase
 			.from('milestones')
-			.select(`${MILESTONE_COLS}, definition_of_done_items(id)`)
+			.select(`${MILESTONE_COLS}, definition_of_done_items(${DOD_COLS})`)
 			.eq('goal_id', goalId)
 			.order('sort_order', { ascending: true })
 			.order('id', { ascending: true })
@@ -203,11 +203,15 @@ export async function fetchGoalDetail(
 
 	const milestones: MilestoneSummary[] = (milestonesRes.data ?? []).map((m) => {
 		const { definition_of_done_items: dods, ...rest } = m as typeof m & {
-			definition_of_done_items: Array<{ id: number }>;
+			definition_of_done_items: DefinitionOfDoneItem[];
 		};
+		const sortedDods = [...(dods ?? [])].sort(
+			(a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id
+		);
 		return {
-			...(rest as Omit<MilestoneSummary, 'dod_count'>),
-			dod_count: dods?.length ?? 0
+			...(rest as Omit<MilestoneSummary, 'dod_count' | 'dod_items'>),
+			dod_count: sortedDods.length,
+			dod_items: sortedDods
 		};
 	});
 

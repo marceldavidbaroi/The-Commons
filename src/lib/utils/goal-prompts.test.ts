@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	buildCommonsSyncScript,
 	buildSetupPrompt,
 	buildTaskAiPrompt,
 	PROJECT_KEY_SLUG_REGEX,
@@ -22,6 +23,14 @@ describe('goal-prompts', () => {
 		expect(prompt).toContain('THE_COMMONS_API_URL=https://commons.example.com/api/v1');
 		expect(prompt).toContain('THE_COMMONS_PROJECT_KEY=my-repo');
 		expect(prompt).toContain('THE_COMMONS_GOAL_TOKEN=<paste-your-tc_goal_-token>');
+		expect(prompt).toContain('.commons/.sync-state.json');
+		expect(prompt).toContain('Plain, Human-Understandable English');
+		expect(prompt).toContain('GitHub-Flavored Markdown (GFM)');
+		expect(prompt).toContain('never raw HTML');
+		expect(prompt).toContain('mermaid');
+		expect(prompt).toContain('goals.north_star');
+		expect(prompt).toContain('dod_items.criterion');
+		expect(prompt).toContain('/goals/42/sync?since=');
 		expect(prompt).toContain('/goals/42?task_status=todo,in_progress');
 		expect(prompt).not.toMatch(/tc_goal_[A-Za-z0-9_-]{10,}/);
 	});
@@ -42,6 +51,7 @@ describe('goal-prompts', () => {
 		expect(prompt).toContain('Title: Fix qty validation');
 		expect(prompt).toContain('Description: Negative qty allowed');
 		expect(prompt).toContain('Acceptance: Unit test passes');
+		expect(prompt).toContain('clean GitHub-Flavored Markdown, no raw HTML');
 
 		const fallbackPrompt = buildTaskAiPrompt({
 			task: {
@@ -56,5 +66,14 @@ describe('goal-prompts', () => {
 		expect(fallbackPrompt).toContain('Description: (none)');
 		expect(fallbackPrompt).toContain('Acceptance: (none)');
 		expect(fallbackPrompt).toContain('project: (unset)');
+	});
+
+	it('generates a valid commons-sync.mjs script for a goal', () => {
+		const script = buildCommonsSyncScript(42);
+		expect(script).toContain('const GOAL_ID = 42;');
+		expect(script).toContain('/goals/${GOAL_ID}/sync');
+		expect(script).toContain("if (cmd === 'pull')");
+		expect(script).toContain("else if (cmd === 'push')");
+		expect(script).toContain('.sync-state.json');
 	});
 });

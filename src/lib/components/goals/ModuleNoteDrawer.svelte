@@ -5,7 +5,7 @@
 	interface Props {
 		module: GoalModuleWithTasks | null;
 		onClose: () => void;
-		onChange: (html: string | null) => void;
+		onChange: (markdown: string | null) => void;
 	}
 
 	let { module, onClose, onChange }: Props = $props();

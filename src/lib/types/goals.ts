@@ -31,6 +31,7 @@ export interface DefinitionOfDoneItem {
 	is_done?: boolean;
 	completed_at?: string | null;
 	completed_by?: DodCompletedBy | null;
+	updated_at?: string;
 }
 
 export interface MilestoneSummary {
@@ -44,6 +45,8 @@ export interface MilestoneSummary {
 	passed_at: string | null;
 	retrospective_note: string | null;
 	dod_count: number;
+	dod_items?: DefinitionOfDoneItem[];
+	updated_at?: string;
 }
 
 export interface GoalDetail {
@@ -115,6 +118,7 @@ export interface GoalModuleWithTasks {
 	tasks: GoalTask[];
 	hasMoreTasks: boolean;
 	tasksCursor: { sort_order: number; id: number } | null;
+	updated_at?: string;
 }
 
 export interface MilestoneDetail {

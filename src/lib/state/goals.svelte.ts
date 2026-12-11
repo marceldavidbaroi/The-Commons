@@ -511,14 +511,23 @@ class GoalsStore {
 
 		const replaceDod = (items: DefinitionOfDoneItem[]) =>
 			items.map((item) => (item.id === dodId ? updated : item));
+		const replaceMilestoneDod = (milestones: typeof this.goalDraft extends infer G ? G extends { milestones: infer M } ? M : never : never) =>
+			milestones.map((m) =>
+				m.dod_items ? { ...m, dod_items: replaceDod(m.dod_items) } : m
+			);
 
 		if (this.goalDraft) {
-			this.goalDraft = { ...this.goalDraft, dod_items: replaceDod(this.goalDraft.dod_items) };
+			this.goalDraft = {
+				...this.goalDraft,
+				dod_items: replaceDod(this.goalDraft.dod_items),
+				milestones: replaceMilestoneDod(this.goalDraft.milestones)
+			};
 		}
 		if (this.goalBaseline) {
 			this.goalBaseline = {
 				...this.goalBaseline,
-				dod_items: replaceDod(this.goalBaseline.dod_items)
+				dod_items: replaceDod(this.goalBaseline.dod_items),
+				milestones: replaceMilestoneDod(this.goalBaseline.milestones)
 			};
 			this.goalCache.set(this.goalBaseline.id, clone(this.goalBaseline));
 		}

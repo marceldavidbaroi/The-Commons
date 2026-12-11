@@ -9,6 +9,8 @@
 	import DodCriteriaList from '$lib/components/goals/DodCriteriaList.svelte';
 	import DeleteMilestoneDialog from '$lib/components/goals/DeleteMilestoneDialog.svelte';
 	import DeleteGoalDialog from '$lib/components/goals/DeleteGoalDialog.svelte';
+	import MarkdownEditor from '$lib/components/ui/MarkdownEditor.svelte';
+	import MarkdownView from '$lib/components/ui/MarkdownView.svelte';
 
 	let errorMsg = $state<string | null>(null);
 	let newMilestoneTitle = $state('');
@@ -114,6 +116,23 @@
 		}
 	}
 
+	function autoResize(node: HTMLTextAreaElement, _value?: string | null) {
+		const resize = () => {
+			node.style.height = 'auto';
+			node.style.height = `${Math.max(node.scrollHeight, 60)}px`;
+		};
+		resize();
+		node.addEventListener('input', resize);
+		return {
+			update() {
+				resize();
+			},
+			destroy() {
+				node.removeEventListener('input', resize);
+			}
+		};
+	}
+
 	function handleKeydown(e: KeyboardEvent) {
 		if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
 			e.preventDefault();
@@ -207,26 +226,34 @@
 
 					<div>
 						<label for="north-star" class="goals-field-label">North Star (Objective / Why)</label>
-						<textarea
-							id="north-star"
-							rows="2"
-							value={draft.north_star ?? ''}
-							oninput={(e) => (draft.north_star = e.currentTarget.value || null)}
-							placeholder="Qualitative direction and purpose..."
-							class="goals-textarea"
-						></textarea>
+						{#key draft.id}
+							<MarkdownEditor
+								id="north-star"
+								value={draft.north_star}
+								onChange={(val) => (draft.north_star = val)}
+								rows={4}
+								defaultMode="auto"
+								emptyText="No North Star written yet."
+								placeholder="Qualitative direction and purpose in GFM..."
+								ariaLabel="North Star"
+							/>
+						{/key}
 					</div>
 
 					<div>
 						<label for="final-outcome" class="goals-field-label">Final Outcome</label>
-						<textarea
-							id="final-outcome"
-							rows="2"
-							value={draft.final_outcome ?? ''}
-							oninput={(e) => (draft.final_outcome = e.currentTarget.value || null)}
-							placeholder="Concrete capstone deliverable or proof..."
-							class="goals-textarea"
-						></textarea>
+						{#key draft.id}
+							<MarkdownEditor
+								id="final-outcome"
+								value={draft.final_outcome}
+								onChange={(val) => (draft.final_outcome = val)}
+								rows={4}
+								defaultMode="auto"
+								emptyText="No Final Outcome written yet."
+								placeholder="Concrete capstone deliverable or proof in GFM..."
+								ariaLabel="Final Outcome"
+							/>
+						{/key}
 					</div>
 
 					<div class="goals-grid-3">
@@ -270,7 +297,7 @@
 				</section>
 
 				<section class="goals-section">
-					<h2 class="goals-section-title">Final Outcome Definition of Done</h2>
+					<h2 class="goals-section-title">Goal-Level Definition of Done</h2>
 					<DodCriteriaList
 						items={draft.dod_items}
 						goalId={draft.id}
@@ -368,6 +395,28 @@
 										Delete
 									</button>
 								</div>
+								{#if milestone.dod_items && milestone.dod_items.length > 0}
+									<ul class="goals-dod-list" style="margin: 4px 0 8px 28px; padding-left: 12px; border-left: 2px solid var(--border-primary, rgba(127, 127, 127, 0.25));">
+										{#each milestone.dod_items as dod (dod.id)}
+											<li class="goals-dod-item" style="padding: 4px 8px;">
+												<input
+													type="checkbox"
+													checked={Boolean(dod.is_done)}
+													onchange={() => goalsStore.toggleDodDone(dod.id, !dod.is_done)}
+													aria-label={`Mark "${dod.criterion}" done`}
+												/>
+												<div class="goals-inline-input" style={dod.is_done ? 'text-decoration: line-through; opacity: 0.7;' : ''}>
+													<MarkdownView content={dod.criterion} />
+												</div>
+												{#if dod.is_done && dod.completed_by}
+													<span class="goals-count-pill" title={`Completed by ${dod.completed_by}`}>
+														{dod.completed_by}
+													</span>
+												{/if}
+											</li>
+										{/each}
+									</ul>
+								{/if}
 							{/each}
 						</div>
 					{/if}

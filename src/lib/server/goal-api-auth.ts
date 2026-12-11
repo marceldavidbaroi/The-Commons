@@ -17,12 +17,12 @@ export const GOAL_DETAIL_COLS =
 	'id, user_id, title, project_key, north_star, final_outcome, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at';
 
 export const MILESTONE_COLS =
-	'id, goal_id, title, sort_order, start_date, due_date, status, passed_at, retrospective_note';
+	'id, goal_id, title, sort_order, start_date, due_date, status, passed_at, retrospective_note, updated_at';
 
 export const DOD_COLS =
-	'id, goal_id, milestone_id, criterion, sort_order, is_done, completed_at, completed_by';
+	'id, goal_id, milestone_id, criterion, sort_order, is_done, completed_at, completed_by, updated_at';
 
-export const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status';
+export const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status, updated_at';
 
 export const TASK_COLS =
 	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
