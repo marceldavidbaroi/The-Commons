@@ -3,19 +3,26 @@ import type {
 	GoalDetail,
 	GoalModuleWithTasks,
 	GoalSummary,
+	GoalTask,
+	GoalTasksFilter,
+	GoalTasksSort,
+	GoalTaskWithContext,
 	MilestoneDetail,
 	MilestoneSummary
 } from '$lib/types/goals';
 import {
 	createGoal,
 	createGoalTask,
+	createGoalTaskDirect,
 	createMilestone,
 	createModule,
 	deleteArchivedGoal as deleteArchivedGoalService,
 	deleteGoalTask as deleteGoalTaskService,
 	deleteMilestone as deleteMilestoneService,
 	fetchGoalDetail,
+	fetchGoalFilterOptions,
 	fetchGoalStructure,
+	fetchGoalTasksPage,
 	fetchGoalsPage,
 	fetchMilestoneDetail,
 	fetchModuleTasksPage,
@@ -24,10 +31,14 @@ import {
 	saveGoalArchitecture,
 	saveMilestoneExecution,
 	toggleDodItem,
+	updateGoalTaskDirect,
+	type CreateGoalTaskDirectInput,
 	type DodBatchOps,
+	type GoalFilterOptions,
 	type GoalsCursor,
 	type ModuleBatchOps,
-	type TaskBatchOps
+	type TaskBatchOps,
+	type UpdateGoalTaskDirectPatch
 } from '$lib/services/goals-service';
 import { updateGoalProjectKey } from '$lib/services/goal-tokens-service';
 
@@ -589,6 +600,156 @@ class GoalsStore {
 			this.milestoneDraft = clone(updatedMilestone);
 		} finally {
 			this.milestoneSaving = false;
+		}
+	}
+
+	// Cross-Goal Tasks List state
+	allGoalTasks = $state<{
+		items: GoalTaskWithContext[];
+		nextCursor: string | null;
+		hasMore: boolean;
+		loading: boolean;
+		loadingMore: boolean;
+		initialized: boolean;
+		sort: GoalTasksSort;
+		filters: GoalTasksFilter;
+		filterOptions: GoalFilterOptions;
+		filterOptionsLoaded: boolean;
+	}>({
+		items: [],
+		nextCursor: null,
+		hasMore: false,
+		loading: false,
+		loadingMore: false,
+		initialized: false,
+		sort: 'newest',
+		filters: { statuses: ['todo', 'in_progress'] },
+		filterOptions: { goals: [], milestones: [], modules: [] },
+		filterOptionsLoaded: false
+	});
+
+	private taskFilterDebounce: ReturnType<typeof setTimeout> | null = null;
+
+	async loadAllGoalTasksOptions(force = false): Promise<void> {
+		if (this.allGoalTasks.filterOptionsLoaded && !force) return;
+		const opts = await fetchGoalFilterOptions();
+		this.allGoalTasks.filterOptions = opts;
+		this.allGoalTasks.filterOptionsLoaded = true;
+	}
+
+	async loadAllGoalTasks(reset = true): Promise<void> {
+		if (reset) {
+			this.allGoalTasks.loading = true;
+			this.allGoalTasks.nextCursor = null;
+		} else {
+			if (this.allGoalTasks.loadingMore || !this.allGoalTasks.hasMore || !this.allGoalTasks.nextCursor) {
+				return;
+			}
+			this.allGoalTasks.loadingMore = true;
+		}
+
+		try {
+			const page = await fetchGoalTasksPage(
+				this.allGoalTasks.filters,
+				this.allGoalTasks.sort,
+				reset ? null : this.allGoalTasks.nextCursor
+			);
+			if (reset) {
+				this.allGoalTasks.items = page.items;
+				this.allGoalTasks.initialized = true;
+			} else {
+				this.allGoalTasks.items = [...this.allGoalTasks.items, ...page.items];
+			}
+			this.allGoalTasks.nextCursor = page.nextCursor;
+			this.allGoalTasks.hasMore = page.hasMore;
+		} finally {
+			this.allGoalTasks.loading = false;
+			this.allGoalTasks.loadingMore = false;
+		}
+	}
+
+	setGoalTasksFilters(patch: Partial<GoalTasksFilter>, debounceMs = 0): void {
+		this.allGoalTasks.filters = { ...this.allGoalTasks.filters, ...patch };
+		if (this.taskFilterDebounce) {
+			clearTimeout(this.taskFilterDebounce);
+			this.taskFilterDebounce = null;
+		}
+		if (debounceMs > 0) {
+			this.taskFilterDebounce = setTimeout(() => {
+				this.loadAllGoalTasks(true);
+			}, debounceMs);
+		} else {
+			void this.loadAllGoalTasks(true);
+		}
+	}
+
+	setGoalTasksSort(sort: GoalTasksSort): void {
+		this.allGoalTasks.sort = sort;
+		void this.loadAllGoalTasks(true);
+	}
+
+	resetGoalTasksFilters(goalId?: number): void {
+		if (this.taskFilterDebounce) {
+			clearTimeout(this.taskFilterDebounce);
+			this.taskFilterDebounce = null;
+		}
+		this.allGoalTasks.filters = {
+			statuses: ['todo', 'in_progress'],
+			...(goalId ? { goalIds: [goalId] } : {})
+		};
+		void this.loadAllGoalTasks(true);
+	}
+
+	async createGoalTaskInList(input: CreateGoalTaskDirectInput): Promise<GoalTaskWithContext> {
+		const created = await createGoalTaskDirect(input);
+		const opts = this.allGoalTasks.filterOptions;
+		const mod = opts.modules.find((m) => m.id === created.module_id);
+		const ms = mod ? opts.milestones.find((m) => m.id === mod.milestone_id) : undefined;
+		const goal = ms ? opts.goals.find((g) => g.id === ms.goal_id) : undefined;
+
+		const withContext: GoalTaskWithContext = {
+			...created,
+			module: {
+				id: mod?.id ?? created.module_id,
+				title: mod?.title ?? 'Module',
+				status: mod?.status ?? 'pending'
+			},
+			milestone: {
+				id: ms?.id ?? 0,
+				title: ms?.title ?? 'Milestone',
+				status: ms?.status ?? 'locked'
+			},
+			goal: {
+				id: goal?.id ?? 0,
+				title: goal?.title ?? 'Goal',
+				project_key: goal?.project_key ?? null,
+				status: goal?.status ?? 'active'
+			}
+		};
+
+		this.allGoalTasks.items = [withContext, ...this.allGoalTasks.items];
+		if (ms) this.milestoneCache.delete(ms.id);
+		return withContext;
+	}
+
+	async updateGoalTaskInList(taskId: number, patch: UpdateGoalTaskDirectPatch): Promise<GoalTask> {
+		const updated = await updateGoalTaskDirect(taskId, patch);
+		this.allGoalTasks.items = this.allGoalTasks.items.map((item) =>
+			item.id === taskId ? { ...item, ...updated } : item
+		);
+		const existing = this.allGoalTasks.items.find((i) => i.id === taskId);
+		if (existing?.milestone.id) {
+			this.milestoneCache.delete(existing.milestone.id);
+		}
+		return updated;
+	}
+
+	async deleteGoalTaskInList(taskId: number): Promise<void> {
+		const existing = this.allGoalTasks.items.find((i) => i.id === taskId);
+		await deleteGoalTaskService(taskId);
+		this.allGoalTasks.items = this.allGoalTasks.items.filter((item) => item.id !== taskId);
+		if (existing?.milestone.id) {
+			this.milestoneCache.delete(existing.milestone.id);
 		}
 	}
 }

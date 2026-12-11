@@ -153,6 +153,7 @@
 				{#if goalsStore.isGoalDirty}
 					<span class="goals-dirty-indicator">Unsaved edits</span>
 				{/if}
+				<a href={`/goals/tasks?goal_id=${goalId}`} class="goals-btn-secondary">Task List</a>
 				<a href={`/goal/${goalId}/tokens`} class="goals-btn-secondary">Access Tokens</a>
 				{#if goalsStore.goalBaseline?.status === 'archived'}
 					<button

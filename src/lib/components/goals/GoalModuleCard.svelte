@@ -105,7 +105,8 @@
 		const prompt = buildTaskAiPrompt({
 			task,
 			goalId: goalId ?? 0,
-			projectKey
+			projectKey,
+			moduleTitle: module.title
 		});
 		await navigator.clipboard.writeText(prompt);
 		copiedTaskId = task.id;

@@ -66,9 +66,12 @@
 			<h1 class="goals-header-title">Goals</h1>
 			<span class="goals-count-pill">{goalsStore.goals.length}</span>
 		</div>
-		<button type="button" onclick={() => (createOpen = true)} class="goals-btn-primary">
-			+ Create Goal
-		</button>
+		<div style="display: flex; align-items: center; gap: 8px;">
+			<a href="/goals/tasks" class="goals-btn-secondary">Task List</a>
+			<button type="button" onclick={() => (createOpen = true)} class="goals-btn-primary">
+				+ Create Goal
+			</button>
+		</div>
 	</header>
 
 	{#if errorMsg}

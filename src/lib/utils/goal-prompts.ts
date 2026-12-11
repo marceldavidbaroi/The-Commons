@@ -299,21 +299,28 @@ export function buildTaskAiPrompt(params: {
 	task: Pick<GoalTask, 'id' | 'title' | 'tag' | 'description' | 'acceptance_note'>;
 	goalId: number;
 	projectKey?: string | null;
+	goalTitle?: string | null;
+	milestoneTitle?: string | null;
+	moduleTitle?: string | null;
 }): string {
 	const { task, goalId } = params;
 	const projectKey = params.projectKey?.trim() || '(unset)';
 	const tag = task.tag ?? 'feature';
 	const description = task.description?.trim() || '(none)';
 	const acceptance = task.acceptance_note?.trim() || '(none)';
+	const contextParts = [
+		params.goalTitle?.trim(),
+		params.milestoneTitle?.trim(),
+		params.moduleTitle?.trim()
+	].filter(Boolean);
+	const contextLine = contextParts.length > 0 ? `\n- Context: ${contextParts.join(' / ')}` : '';
 
-	return `Resolve Task #${task.id} from The Commons (Goal #${goalId}, project: ${projectKey}):
+	return `Resolve Task #${task.id} (Goal #${goalId}, project: ${projectKey}):
 - Title: ${task.title}
-- Tag: ${tag}
+- Tag: ${tag}${contextLine}
 - Description: ${description}
 - Acceptance: ${acceptance}
 
-Use THE_COMMONS_API_URL and THE_COMMONS_GOAL_TOKEN from .env:
-1. Mark it in_progress via PATCH /tasks/${task.id}.
-2. Implement the fix/feature and verify with local tests/typecheck.
-3. Mark it done via PATCH /tasks/${task.id} with actual_minutes, resolution_note (clean GitHub-Flavored Markdown, no raw HTML), and external_ref.`;
+Implement the changes and verify with the project's local typecheck and tests.
+When verified, update Task #${task.id} in the local \`.commons/modules/\` cache (\`status: "done"\`, \`actual_minutes\`, \`resolution_note\`, \`external_ref\`). If blocked or checks fail, report the blocker.`;
 }

@@ -9,7 +9,25 @@ import {
 	VALID_TASK_TAGS,
 	verifyGoalScope
 } from '$lib/server/goal-api-auth';
+import { handleListGoalTasksRequest } from '$lib/server/goal-tasks-api';
 import type { GoalTaskTag } from '$lib/types/goals';
+
+export const GET: RequestHandler = async ({ params, request, url }) => {
+	const authResult = await authenticateGoalToken(request, 'read');
+	if (!authResult.ok) return authResult.response;
+
+	const goalId = parsePositiveIntId(params.goalId, 'goalId');
+	if (!goalId) {
+		return apiError(400, 'invalid_id', 'Invalid goalId');
+	}
+
+	return handleListGoalTasksRequest({
+		url,
+		auth: authResult.auth,
+		supabase: authResult.supabase,
+		fixedGoalId: goalId
+	});
+};
 
 export const POST: RequestHandler = async ({ params, request }) => {
 	const authResult = await authenticateGoalToken(request, 'read_write');

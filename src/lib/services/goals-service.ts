@@ -12,10 +12,14 @@ import type {
 	GoalTask,
 	GoalTaskStatus,
 	GoalTaskTag,
+	GoalTasksFilter,
+	GoalTasksPage,
+	GoalTasksSort,
 	MilestoneDetail,
 	MilestoneStatus,
 	MilestoneSummary
 } from '$lib/types/goals';
+import { queryGoalTasksPage } from '$lib/services/goal-tasks-query';
 
 export const GOALS_PAGE_SIZE = 20;
 
@@ -880,4 +884,160 @@ async function applyTaskBatchOps(supabase: SupabaseClient<Database>, ops: TaskBa
 	}
 
 	return { inserted, updated, deletedIds };
+}
+
+export interface GoalFilterGoalOption {
+	id: number;
+	title: string;
+	project_key: string | null;
+	status: GoalStatus;
+}
+
+export interface GoalFilterMilestoneOption {
+	id: number;
+	goal_id: number;
+	title: string;
+	status: MilestoneStatus;
+	sort_order: number;
+}
+
+export interface GoalFilterModuleOption {
+	id: number;
+	milestone_id: number;
+	title: string;
+	status: GoalModuleStatus;
+	sort_order: number;
+}
+
+export interface GoalFilterOptions {
+	goals: GoalFilterGoalOption[];
+	milestones: GoalFilterMilestoneOption[];
+	modules: GoalFilterModuleOption[];
+}
+
+export async function fetchGoalTasksPage(
+	filters: GoalTasksFilter = {},
+	sort: GoalTasksSort = 'newest',
+	cursor: string | null = null,
+	limit = GOALS_PAGE_SIZE,
+	customClient?: SupabaseClient<Database>
+): Promise<GoalTasksPage> {
+	return queryGoalTasksPage(getClient(customClient), {
+		filters,
+		sort,
+		cursor,
+		limit
+	});
+}
+
+export async function fetchGoalFilterOptions(
+	customClient?: SupabaseClient<Database>
+): Promise<GoalFilterOptions> {
+	const supabase = getClient(customClient);
+	const [goalsRes, milestonesRes, modulesRes] = await Promise.all([
+		supabase
+			.from('goals')
+			.select('id, title, project_key, status')
+			.order('created_at', { ascending: false }),
+		supabase
+			.from('milestones')
+			.select('id, goal_id, title, status, sort_order')
+			.order('sort_order', { ascending: true }),
+		supabase
+			.from('goal_modules')
+			.select('id, milestone_id, title, status, sort_order')
+			.order('sort_order', { ascending: true })
+	]);
+
+	if (goalsRes.error) throw goalsRes.error;
+	if (milestonesRes.error) throw milestonesRes.error;
+	if (modulesRes.error) throw modulesRes.error;
+
+	return {
+		goals: (goalsRes.data ?? []) as GoalFilterGoalOption[],
+		milestones: (milestonesRes.data ?? []) as GoalFilterMilestoneOption[],
+		modules: (modulesRes.data ?? []) as GoalFilterModuleOption[]
+	};
+}
+
+export interface UpdateGoalTaskDirectPatch {
+	title?: string;
+	description?: string | null;
+	acceptance_note?: string | null;
+	status?: GoalTaskStatus;
+	tag?: GoalTaskTag;
+	estimated_minutes?: number;
+	actual_minutes?: number | null;
+	due_date?: string | null;
+	completed_at?: string | null;
+}
+
+export async function updateGoalTaskDirect(
+	taskId: number,
+	patch: UpdateGoalTaskDirectPatch,
+	customClient?: SupabaseClient<Database>
+): Promise<GoalTask> {
+	const supabase = getClient(customClient);
+	const payload: UpdateGoalTaskDirectPatch = { ...patch };
+	if (payload.status !== undefined && payload.completed_at === undefined) {
+		payload.completed_at = payload.status === 'done' ? new Date().toISOString() : null;
+	}
+
+	const { data, error } = await supabase
+		.from('goal_tasks')
+		.update(payload)
+		.eq('id', taskId)
+		.select(TASK_COLS)
+		.single();
+
+	if (error) throw error;
+	return data as GoalTask;
+}
+
+export interface CreateGoalTaskDirectInput {
+	module_id: number;
+	title: string;
+	description?: string | null;
+	acceptance_note?: string | null;
+	estimated_minutes?: number;
+	due_date?: string | null;
+	status?: GoalTaskStatus;
+	tag?: GoalTaskTag;
+}
+
+export async function createGoalTaskDirect(
+	input: CreateGoalTaskDirectInput,
+	customClient?: SupabaseClient<Database>
+): Promise<GoalTask> {
+	const supabase = getClient(customClient);
+	const { data: maxRow, error: maxErr } = await supabase
+		.from('goal_tasks')
+		.select('sort_order')
+		.eq('module_id', input.module_id)
+		.order('sort_order', { ascending: false })
+		.limit(1)
+		.maybeSingle();
+
+	if (maxErr) throw maxErr;
+
+	const nextSortOrder = (maxRow?.sort_order ?? -1) + 1;
+	const { data, error } = await supabase
+		.from('goal_tasks')
+		.insert({
+			module_id: input.module_id,
+			title: input.title.trim(),
+			description: input.description ?? null,
+			acceptance_note: input.acceptance_note ?? null,
+			estimated_minutes: input.estimated_minutes ?? 60,
+			due_date: input.due_date ?? null,
+			status: input.status ?? 'todo',
+			tag: input.tag ?? 'feature',
+			source: 'web',
+			sort_order: nextSortOrder
+		})
+		.select(TASK_COLS)
+		.single();
+
+	if (error) throw error;
+	return data as GoalTask;
 }

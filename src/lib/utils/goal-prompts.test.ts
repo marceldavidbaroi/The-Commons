@@ -44,14 +44,20 @@ describe('goal-prompts', () => {
 				acceptance_note: 'Unit test passes'
 			},
 			goalId: 42,
-			projectKey: 'my-repo'
+			projectKey: 'my-repo',
+			goalTitle: 'Checkout Hardening',
+			milestoneTitle: 'M1 Validation',
+			moduleTitle: 'Cart Qty'
 		});
-		expect(prompt).toContain('Task #99');
-		expect(prompt).toContain('Goal #42, project: my-repo');
+		expect(prompt).toContain('Task #99 (Goal #42, project: my-repo)');
 		expect(prompt).toContain('Title: Fix qty validation');
+		expect(prompt).toContain('Context: Checkout Hardening / M1 Validation / Cart Qty');
 		expect(prompt).toContain('Description: Negative qty allowed');
 		expect(prompt).toContain('Acceptance: Unit test passes');
-		expect(prompt).toContain('clean GitHub-Flavored Markdown, no raw HTML');
+		expect(prompt).toContain("verify with the project's local typecheck and tests");
+		expect(prompt).toContain('update Task #99 in the local `.commons/modules/` cache');
+		expect(prompt).not.toContain('THE_COMMONS_API_URL');
+		expect(prompt).not.toContain('PATCH');
 
 		const fallbackPrompt = buildTaskAiPrompt({
 			task: {
@@ -66,6 +72,7 @@ describe('goal-prompts', () => {
 		expect(fallbackPrompt).toContain('Description: (none)');
 		expect(fallbackPrompt).toContain('Acceptance: (none)');
 		expect(fallbackPrompt).toContain('project: (unset)');
+		expect(fallbackPrompt).not.toContain('Context:');
 	});
 
 	it('generates a valid commons-sync.mjs script for a goal', () => {

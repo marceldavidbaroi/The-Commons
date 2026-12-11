@@ -1836,6 +1836,68 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      goal_tasks_with_context: {
+        Row: {
+          acceptance_note: string | null
+          actual_minutes: number | null
+          completed_at: string | null
+          created_at: string | null
+          description: string | null
+          due_date: string | null
+          estimated_minutes: number | null
+          external_ref: string | null
+          goal_id: number | null
+          goal_project_key: string | null
+          goal_status: string | null
+          goal_title: string | null
+          id: number | null
+          milestone_id: number | null
+          milestone_status: string | null
+          milestone_title: string | null
+          module_id: number | null
+          module_status: string | null
+          module_title: string | null
+          resolution_note: string | null
+          sort_order: number | null
+          source: string | null
+          status: string | null
+          tag: string | null
+          title: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "goal_modules_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: false
+            referencedRelation: "milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "goal_tasks_module_id_fkey"
+            columns: ["module_id"]
+            isOneToOne: false
+            referencedRelation: "goal_modules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestones_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goal_summaries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "milestones_goal_id_fkey"
+            columns: ["goal_id"]
+            isOneToOne: false
+            referencedRelation: "goals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       bulk_create_flashcard_notes: {

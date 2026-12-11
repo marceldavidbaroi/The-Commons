@@ -157,3 +157,42 @@ export interface MilestoneDetail {
 	dod_items: DefinitionOfDoneItem[];
 	modules: GoalModuleWithTasks[];
 }
+
+export type GoalTasksSort = 'newest' | 'due_date' | 'updated';
+
+export interface GoalTaskWithContext extends GoalTask {
+	goal: {
+		id: number;
+		title: string;
+		project_key: string | null;
+		status: GoalStatus;
+	};
+	milestone: {
+		id: number;
+		title: string;
+		status: MilestoneStatus;
+	};
+	module: {
+		id: number;
+		title: string;
+		status: GoalModuleStatus;
+	};
+}
+
+export interface GoalTasksFilter {
+	q?: string;
+	goalIds?: number[];
+	milestoneIds?: number[];
+	moduleIds?: number[];
+	statuses?: GoalTaskStatus[];
+	tags?: GoalTaskTag[];
+	source?: GoalTaskSource | null;
+	dueBefore?: string | null;
+	dueAfter?: string | null;
+}
+
+export interface GoalTasksPage {
+	items: GoalTaskWithContext[];
+	nextCursor: string | null;
+	hasMore: boolean;
+}

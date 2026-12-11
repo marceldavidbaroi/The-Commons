@@ -17,12 +17,14 @@
 		goalId: number;
 		projectKey?: string | null;
 		onClose: () => void;
+		onSave?: (task: GoalTask) => Promise<void> | void;
 		onDelete?: (taskId: number) => Promise<void> | void;
 	}
 
-	let { open, task, goalId, projectKey = null, onClose, onDelete }: Props = $props();
+	let { open, task, goalId, projectKey = null, onClose, onSave, onDelete }: Props = $props();
 	let copied = $state(false);
 	let deleting = $state(false);
+	let saving = $state(false);
 
 	const TASK_STATUSES: GoalTaskStatus[] = ['todo', 'in_progress', 'done', 'cut'];
 
@@ -49,6 +51,16 @@
 			await onDelete(task.id);
 		} finally {
 			deleting = false;
+		}
+	}
+
+	async function handleSave() {
+		if (!task || !onSave || saving) return;
+		saving = true;
+		try {
+			await onSave(task);
+		} finally {
+			saving = false;
 		}
 	}
 </script>
@@ -83,8 +95,18 @@
 				<button type="button" onclick={handleCopyPrompt} class="goals-btn-secondary goals-btn-sm">
 					{copied ? 'Copied!' : 'Copy AI Prompt'}
 				</button>
+				{#if onSave}
+					<button
+						type="button"
+						onclick={handleSave}
+						disabled={saving}
+						class="goals-btn-primary goals-btn-sm"
+					>
+						{saving ? 'Saving...' : 'Save'}
+					</button>
+				{/if}
 				<button type="button" onclick={onClose} class="goals-btn-secondary goals-btn-sm">
-					Done
+					{onSave ? 'Close' : 'Done'}
 				</button>
 			</div>
 		</div>

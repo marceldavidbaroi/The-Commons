@@ -1,11 +1,25 @@
 <script lang="ts">
   interface Props {
     isFiltered: boolean;
-    listId: number | string;
+    listId?: number | string;
     onClearFilters: () => void;
+    onCreate?: () => void;
+    createHref?: string;
+    createLabel?: string;
+    emptyTitle?: string;
+    emptyDescription?: string;
   }
 
-  let { isFiltered, listId, onClearFilters }: Props = $props();
+  let {
+    isFiltered,
+    listId,
+    onClearFilters,
+    onCreate,
+    createHref,
+    createLabel = "+ New task",
+    emptyTitle = "No tasks in this list",
+    emptyDescription = "Add your first task to get started.",
+  }: Props = $props();
 </script>
 
 <div class="tasks-empty">
@@ -42,18 +56,28 @@
     </div>
   {:else}
     <div class="tasks-empty-title">
-      No tasks in this list
+      {emptyTitle}
     </div>
     <p style="font-size: 0.8125rem; margin: 0;">
-      Add your first task to get started.
+      {emptyDescription}
     </p>
     <div style="margin-top: 0.75rem;">
-      <a
-        href={`/tasks/lists/${listId}/tasks/new`}
-        class="tasks-btn tasks-btn-primary"
-      >
-        + New task
-      </a>
+      {#if onCreate}
+        <button
+          type="button"
+          onclick={onCreate}
+          class="tasks-btn tasks-btn-primary"
+        >
+          {createLabel}
+        </button>
+      {:else if createHref || listId !== undefined}
+        <a
+          href={createHref ?? `/tasks/lists/${listId}/tasks/new`}
+          class="tasks-btn tasks-btn-primary"
+        >
+          {createLabel}
+        </a>
+      {/if}
     </div>
   {/if}
 </div>
