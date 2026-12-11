@@ -40,10 +40,26 @@ export function buildSetupPrompt(params: {
      - **Push (File-Wise):** Only \`POST\`/\`PATCH\` files whose local SHA-256 hash changed since \`last_synced_at\`.
      - **Conflicts:** Before pushing, check \`/sync?since=...\`; abort and warn if both the local file hash and remote \`updated_at\` changed.
 
-3. Add a project rule or skill (e.g. \`.agents/skills/commons-goals/SKILL.md\` or \`AGENTS.md\`) with these instructions:
+3. Analyze This Repository First (Before Writing the Skill):
+   - Inspect this repository's structure, \`package.json\` (or build config), existing \`AGENTS.md\` / docs, and key source folders.
+   - Identify and record a concise **Project Map** for the skill below:
+     - Tech stack & framework conventions (routes/pages, UI components, state/stores, services/API handlers, database/migrations, tests).
+     - Exact root paths for each layer (e.g. components, stores, services, API routes).
+     - Local verification commands (typecheck, lint, unit/integration tests).
+
+4. Add a project skill (\`.agents/skills/commons-goals/SKILL.md\`, or \`AGENTS.md\`) tailored with the **Project Map** from Step 3 and these instructions:
+   - **Project Map & Conventions:** Embed the exact folder layout, architecture layers, and verification commands discovered in Step 3 so future agents creating or solving tasks follow this repo's real structure.
    - **Plain, Human-Understandable English (Mandatory):**
-     - Write \`north_star\`, \`final_outcome\`, milestone/module/task titles, \`description\`, \`acceptance_note\`, \`resolution_note\`, \`retrospective_note\`, and DoD criteria in **clear, everyday English** that a **non-technical end user** can read and understand.
-     - Explain *what* the feature or fix achieves for the user and *why* it matters — avoid developer jargon, raw file paths, function/symbol names, or internal implementation shorthand (put commit SHAs/branches in \`external_ref\` only).
+     - Write \`north_star\`, \`final_outcome\`, milestone/module/task titles, \`resolution_note\`, \`retrospective_note\`, DoD criteria, and the top **Summary** of each task in **clear, everyday English** that a **non-technical end user** can read and understand.
+     - Explain *what* the feature or fix achieves for the user and *why* it matters (put commit SHAs/branches in \`external_ref\` only).
+   - **Task-Creation Rules & Per-Type Context (Mandatory — Zero-Research Solving):**
+     - Whenever adding/creating a task, do one quick targeted lookup in this repo at creation time so the solving agent later has enough context and does not waste tokens researching.
+     - Never write vague references (e.g. "the modal" or "the list page") without exact paths; prefix files that must be created with \`[NEW]\`; keep context compact (paths, component/symbol names, constraints — no large code dumps).
+     - Format every task \`description\` in GFM with a **Summary** (1–2 plain-English sentences) followed by **Implementation Context** tailored to its \`tag\`:
+       - \`feature\` / \`design\`: Target route/folder, \`[NEW]\` or existing file paths & component/store/service names, \`Pattern to Mirror\` (an existing file/component in this repo to follow), and data/schema/API impact (if any).
+       - \`bug\`: \`Repro / Trigger\`, \`Actual vs. Expected\`, and \`Suspected Location\` (exact file/component/endpoint, or \`Unknown — investigate first\` if not yet confirmed).
+       - \`refactor\` / \`perf\` / \`chore\` / \`test\` / \`docs\`: Exact target files & symbols, \`Out of Scope\` (what must stay untouched), and \`Invariant\` (behavior that must not change).
+     - Format \`acceptance_note\` as a GFM checklist (\`- [ ]\`) of user-visible outcomes plus this repo's verification command(s) from Step 3.
    - **GitHub-Flavored Markdown (GFM) & Mermaid Format (Mandatory):**
      - Write all long-form fields (\`goals.north_star\`, \`goals.final_outcome\`, \`milestones.retrospective_note\`, \`modules.description\`, \`dod_items.criterion\`, and \`tasks.{description, acceptance_note, resolution_note}\`) in clean **GitHub-Flavored Markdown (GFM)** (\`## headings\`, \`- bullets\`, \`- [ ] checklists\`, \`\\\`code\\\`\`, GFM tables, blockquotes) — **never raw HTML** (no \`<p>\`, \`<ul>\`, \`<div>\`, etc.).
      - Use fenced \`\`\`mermaid blocks (\`flowchart\`, \`sequenceDiagram\`, \`stateDiagram-v2\`) inside \`modules.description\` or other Markdown fields to document business logic, state transitions, and workflows.
@@ -61,7 +77,9 @@ export function buildSetupPrompt(params: {
      - Claim task before coding: \`PATCH $THE_COMMONS_API_URL/tasks/{taskId}\` with \`{ "status": "in_progress" }\`
      - Complete task after tests/typecheck pass: \`PATCH $THE_COMMONS_API_URL/tasks/{taskId}\` with \`{ "status": "done", "actual_minutes": <int>, "resolution_note": "<plain-English summary of what changed and checks passed>", "external_ref": "<commit/branch>" }\`
      - Drop task (soft-cut only): \`DELETE $THE_COMMONS_API_URL/tasks/{taskId}\`
-   - Optional CLI helper: Click **Copy Sync Script** on the Access Tokens page to save \`scripts/commons-sync.mjs\` (\`node scripts/commons-sync.mjs pull\`, \`push\`, or \`push --file <path>\`).`;
+   - **CLI Sync Script (Recommended for 0-token manual/scripted sync):** Copy \`scripts/commons-sync.mjs\` from **Copy Sync Script** on the Access Tokens page and add to \`package.json\`:
+     \`"commons": "node scripts/commons-sync.mjs"\`.
+     Run \`pnpm commons pull\`, \`pnpm commons push [--file <path>]\`, \`pnpm commons start <taskId>\`, and \`pnpm commons done <taskId> [--minutes <n>] [--note "<gfm>"] [--ref <ref>] [--no-push]\`.`;
 }
 
 export function buildCommonsSyncScript(goalId: number): string {
@@ -282,14 +300,59 @@ async function push(targetFile) {
   writeState(state);
 }
 
+function getArg(flag) {
+  const idx = process.argv.indexOf(flag);
+  return idx !== -1 && idx + 1 < process.argv.length ? process.argv[idx + 1] : null;
+}
+
+async function updateTaskStatus(taskIdRaw, status) {
+  const taskId = Number(taskIdRaw);
+  if (!Number.isInteger(taskId) || taskId <= 0) {
+    console.error('Invalid task id:', taskIdRaw);
+    process.exit(1);
+  }
+  const modulesDir = path.join(COMMONS_DIR, 'modules');
+  if (!fs.existsSync(modulesDir)) {
+    console.error('Missing .commons/modules directory. Run pull first.');
+    process.exit(1);
+  }
+  let matchedPath = null;
+  for (const name of fs.readdirSync(modulesDir)) {
+    if (!name.endsWith('.json')) continue;
+    const full = path.join(modulesDir, name);
+    const mod = JSON.parse(fs.readFileSync(full, 'utf8'));
+    const task = (mod.tasks || []).find((t) => t.id === taskId);
+    if (!task) continue;
+    task.status = status;
+    const minutes = getArg('--minutes');
+    const note = getArg('--note');
+    const ref = getArg('--ref');
+    if (minutes !== null && !Number.isNaN(Number(minutes))) task.actual_minutes = Number(minutes);
+    if (note !== null) task.resolution_note = note;
+    if (ref !== null) task.external_ref = ref;
+    fs.writeFileSync(full, JSON.stringify(mod, null, 2) + '\\n', 'utf8');
+    matchedPath = full;
+    console.log(\`Updated local cache for Task #\${taskId} -> \${status} (\${path.relative(ROOT, full)})\`);
+    break;
+  }
+  if (!matchedPath) {
+    console.error(\`Task #\${taskId} not found in .commons/modules/\`);
+    process.exit(1);
+  }
+  if (!process.argv.includes('--no-push')) {
+    await push(matchedPath);
+  }
+}
+
 const cmd = process.argv[2];
-const fileIdx = process.argv.indexOf('--file');
-const targetFile = fileIdx !== -1 ? process.argv[fileIdx + 1] : null;
+const targetFile = getArg('--file');
 
 if (cmd === 'pull') await pull();
 else if (cmd === 'push') await push(targetFile);
+else if (cmd === 'start') await updateTaskStatus(process.argv[3], 'in_progress');
+else if (cmd === 'done') await updateTaskStatus(process.argv[3], 'done');
 else {
-  console.error('Usage: node scripts/commons-sync.mjs <pull|push> [--file <path>]');
+  console.error('Usage: node scripts/commons-sync.mjs <pull|push [--file <path>]|start <taskId>|done <taskId> [--minutes <n>] [--note <md>] [--ref <ref>] [--no-push]>');
   process.exit(1);
 }
 `;
@@ -322,5 +385,5 @@ export function buildTaskAiPrompt(params: {
 - Acceptance: ${acceptance}
 
 Implement the changes and verify with the project's local typecheck and tests.
-When verified, update Task #${task.id} in the local \`.commons/modules/\` cache (\`status: "done"\`, \`actual_minutes\`, \`resolution_note\`, \`external_ref\`). If blocked or checks fail, report the blocker.`;
+When verified, run \`pnpm commons done ${task.id} --minutes <int> --note "<GFM summary>" --ref "<commit/branch>"\` (or \`node scripts/commons-sync.mjs done ...\`). If blocked or checks fail, report the blocker.`;
 }

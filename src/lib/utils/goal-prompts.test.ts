@@ -24,7 +24,12 @@ describe('goal-prompts', () => {
 		expect(prompt).toContain('THE_COMMONS_PROJECT_KEY=my-repo');
 		expect(prompt).toContain('THE_COMMONS_GOAL_TOKEN=<paste-your-tc_goal_-token>');
 		expect(prompt).toContain('.commons/.sync-state.json');
+		expect(prompt).toContain('Analyze This Repository First');
+		expect(prompt).toContain('Project Map');
 		expect(prompt).toContain('Plain, Human-Understandable English');
+		expect(prompt).toContain('Task-Creation Rules & Per-Type Context');
+		expect(prompt).toContain('Pattern to Mirror');
+		expect(prompt).toContain('Suspected Location');
 		expect(prompt).toContain('GitHub-Flavored Markdown (GFM)');
 		expect(prompt).toContain('never raw HTML');
 		expect(prompt).toContain('mermaid');
@@ -32,6 +37,7 @@ describe('goal-prompts', () => {
 		expect(prompt).toContain('dod_items.criterion');
 		expect(prompt).toContain('/goals/42/sync?since=');
 		expect(prompt).toContain('/goals/42?task_status=todo,in_progress');
+		expect(prompt).toContain('"commons": "node scripts/commons-sync.mjs"');
 		expect(prompt).not.toMatch(/tc_goal_[A-Za-z0-9_-]{10,}/);
 	});
 
@@ -55,7 +61,7 @@ describe('goal-prompts', () => {
 		expect(prompt).toContain('Description: Negative qty allowed');
 		expect(prompt).toContain('Acceptance: Unit test passes');
 		expect(prompt).toContain("verify with the project's local typecheck and tests");
-		expect(prompt).toContain('update Task #99 in the local `.commons/modules/` cache');
+		expect(prompt).toContain('pnpm commons done 99');
 		expect(prompt).not.toContain('THE_COMMONS_API_URL');
 		expect(prompt).not.toContain('PATCH');
 
@@ -81,6 +87,8 @@ describe('goal-prompts', () => {
 		expect(script).toContain('/goals/${GOAL_ID}/sync');
 		expect(script).toContain("if (cmd === 'pull')");
 		expect(script).toContain("else if (cmd === 'push')");
+		expect(script).toContain("else if (cmd === 'start')");
+		expect(script).toContain("else if (cmd === 'done')");
 		expect(script).toContain('.sync-state.json');
 	});
 });

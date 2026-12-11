@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { GOAL_TASK_TAGS, type GoalTaskTag } from '$lib/types/goals';
+	import MarkdownEditor from '$lib/components/ui/MarkdownEditor.svelte';
 	import type {
 		CreateGoalTaskDirectInput,
 		GoalFilterOptions
@@ -231,13 +232,14 @@
 
 				<div>
 					<label for="new-task-desc" class="goals-field-label">Description</label>
-					<textarea
+					<MarkdownEditor
 						id="new-task-desc"
-						class="goals-input"
-						style="width: 100%; min-height: 72px; resize: vertical;"
+						value={description}
+						onChange={(val) => (description = val ?? '')}
+						rows={4}
 						placeholder="Optional context or acceptance criteria..."
-						bind:value={description}
-					></textarea>
+						ariaLabel="Task description"
+					/>
 				</div>
 
 				<div class="goals-modal-actions">
