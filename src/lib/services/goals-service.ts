@@ -11,6 +11,7 @@ import type {
 	GoalSummary,
 	GoalTask,
 	GoalTaskStatus,
+	GoalTaskTag,
 	MilestoneDetail,
 	MilestoneStatus,
 	MilestoneSummary
@@ -33,7 +34,7 @@ const DOD_COLS =
 const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status, updated_at';
 
 const TASK_COLS =
-	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
+	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, tag, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
 
 function getClient(client?: SupabaseClient<Database>): SupabaseClient<Database> {
 	return client || getSupabaseClient();
@@ -83,6 +84,7 @@ export interface TaskBatchOps {
 		estimated_minutes?: number;
 		actual_minutes?: number | null;
 		status?: GoalTaskStatus;
+		tag?: GoalTaskTag;
 		due_date?: string | null;
 		sort_order: number;
 	}>;
@@ -96,6 +98,7 @@ export interface TaskBatchOps {
 		estimated_minutes?: number;
 		actual_minutes?: number | null;
 		status?: GoalTaskStatus;
+		tag?: GoalTaskTag;
 		due_date?: string | null;
 		completed_at?: string | null;
 		sort_order?: number;
@@ -668,7 +671,8 @@ export async function createGoalTask(
 	estimatedMinutes: number,
 	sortOrder: number,
 	customClient?: SupabaseClient<Database>,
-	description?: string | null
+	description?: string | null,
+	tag: GoalTaskTag = 'feature'
 ): Promise<GoalTask> {
 	const supabase = getClient(customClient);
 	const { data, error } = await supabase
@@ -679,7 +683,8 @@ export async function createGoalTask(
 			description: description ?? null,
 			estimated_minutes: estimatedMinutes,
 			sort_order: sortOrder,
-			status: 'todo'
+			status: 'todo',
+			tag
 		})
 		.select(TASK_COLS)
 		.single();

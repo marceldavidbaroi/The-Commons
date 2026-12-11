@@ -6,8 +6,10 @@ import {
 	parseJsonBody,
 	parsePositiveIntId,
 	TASK_COLS,
+	VALID_TASK_TAGS,
 	verifyGoalScope
 } from '$lib/server/goal-api-auth';
+import type { GoalTaskTag } from '$lib/types/goals';
 
 export const POST: RequestHandler = async ({ params, request }) => {
 	const authResult = await authenticateGoalToken(request, 'read_write');
@@ -71,6 +73,11 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		return apiError(400, 'invalid_status', "status must be 'todo' or 'in_progress'");
 	}
 
+	const tag = (body.tag as GoalTaskTag | undefined) ?? 'feature';
+	if (!VALID_TASK_TAGS.includes(tag)) {
+		return apiError(400, 'invalid_tag', 'Invalid task tag');
+	}
+
 	const { supabase } = authResult;
 	const { data: mod, error: modErr } = await supabase
 		.from('goal_modules')
@@ -108,6 +115,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 			estimated_minutes: estimatedMinutes,
 			due_date: (body.due_date as string | null | undefined) ?? null,
 			status,
+			tag,
 			source: 'api',
 			sort_order: nextSortOrder
 		})

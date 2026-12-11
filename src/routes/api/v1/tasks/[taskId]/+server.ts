@@ -7,9 +7,10 @@ import {
 	parsePositiveIntId,
 	TASK_COLS,
 	VALID_TASK_STATUSES,
+	VALID_TASK_TAGS,
 	verifyGoalScope
 } from '$lib/server/goal-api-auth';
-import type { GoalTaskStatus } from '$lib/types/goals';
+import type { GoalTaskStatus, GoalTaskTag } from '$lib/types/goals';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database.types';
 
@@ -155,6 +156,16 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 			return apiError(403, 'forbidden', 'Target module_id does not belong to this goal');
 		}
 		updates.module_id = body.module_id;
+	}
+
+	if ('tag' in body) {
+		if (
+			typeof body.tag !== 'string' ||
+			!VALID_TASK_TAGS.includes(body.tag as GoalTaskTag)
+		) {
+			return apiError(400, 'invalid_tag', 'Invalid task tag');
+		}
+		updates.tag = body.tag;
 	}
 
 	if ('status' in body) {

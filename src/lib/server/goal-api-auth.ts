@@ -2,12 +2,14 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { PUBLIC_SUPABASE_URL } from '$env/static/public';
 import { env } from '$env/dynamic/private';
 import type { Database } from '$lib/types/database.types';
-import type {
-	GoalApiTokenScope,
-	GoalModuleStatus,
-	GoalStatus,
-	GoalTaskStatus,
-	MilestoneStatus
+import {
+	GOAL_TASK_TAGS,
+	type GoalApiTokenScope,
+	type GoalModuleStatus,
+	type GoalStatus,
+	type GoalTaskStatus,
+	type GoalTaskTag,
+	type MilestoneStatus
 } from '$lib/types/goals';
 
 export const GOAL_SUMMARY_COLS =
@@ -25,7 +27,7 @@ export const DOD_COLS =
 export const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status, updated_at';
 
 export const TASK_COLS =
-	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
+	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, tag, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
 
 export const PROJECT_KEY_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const VALID_GOAL_STATUSES: readonly GoalStatus[] = [
@@ -52,6 +54,7 @@ export const VALID_TASK_STATUSES: readonly GoalTaskStatus[] = [
 	'done',
 	'cut'
 ];
+export const VALID_TASK_TAGS: readonly GoalTaskTag[] = GOAL_TASK_TAGS;
 
 const LAST_USED_THROTTLE_MS = 5 * 60 * 1000;
 

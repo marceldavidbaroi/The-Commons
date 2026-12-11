@@ -370,21 +370,10 @@
 									}}
 									onDeleteModule={handleDeleteModule}
 									onOpenNote={(modId) => (activeDrawer = { type: 'module', moduleId: modId })}
-									onOpenTaskNote={(modId, taskId) =>
-										(activeDrawer = { type: 'task', moduleId: modId, taskId })}
 									onOpenTaskDetail={(modId, taskId) =>
 										(activeDrawer = { type: 'taskDetail', moduleId: modId, taskId })}
-									onAddTask={(modId, title, mins, desc) =>
-										goalsStore.addTask(modId, title, mins, desc)}
-									onDeleteTask={async (modId, taskId) => {
-										if (
-											(activeDrawer?.type === 'task' || activeDrawer?.type === 'taskDetail') &&
-											activeDrawer.taskId === taskId
-										) {
-											activeDrawer = null;
-										}
-										await goalsStore.deleteTask(modId, taskId);
-									}}
+									onAddTask={(modId, title, mins, desc, tag) =>
+										goalsStore.addTask(modId, title, mins, desc, tag)}
 									onLoadMoreTasks={(modId) => goalsStore.loadMoreModuleTasks(modId)}
 								/>
 							</div>
@@ -465,4 +454,11 @@
 	{goalId}
 	projectKey={goalsStore.goalDraft?.id === goalId ? goalsStore.goalDraft.project_key : null}
 	onClose={() => (activeDrawer = null)}
+	onDelete={async (taskId) => {
+		if (activeDrawer?.type === 'taskDetail') {
+			const modId = activeDrawer.moduleId;
+			activeDrawer = null;
+			await goalsStore.deleteTask(modId, taskId);
+		}
+	}}
 />

@@ -2,6 +2,27 @@ export type GoalStatus = 'draft' | 'active' | 'completed' | 'archived';
 export type MilestoneStatus = 'locked' | 'in_progress' | 'passed' | 'slipped';
 export type GoalModuleStatus = 'pending' | 'in_progress' | 'completed' | 'deferred';
 export type GoalTaskStatus = 'todo' | 'in_progress' | 'done' | 'cut';
+export type GoalTaskTag =
+	| 'feature'
+	| 'bug'
+	| 'test'
+	| 'refactor'
+	| 'perf'
+	| 'docs'
+	| 'chore'
+	| 'design'
+	| 'research';
+export const GOAL_TASK_TAGS: readonly GoalTaskTag[] = [
+	'feature',
+	'bug',
+	'test',
+	'refactor',
+	'perf',
+	'docs',
+	'chore',
+	'design',
+	'research'
+];
 export type GoalTaskSource = 'web' | 'api';
 export type DodCompletedBy = 'human' | 'agent';
 export type GoalApiTokenScope = 'read' | 'read_write';
@@ -75,6 +96,7 @@ export interface GoalTask {
 	resolution_note?: string | null;
 	external_ref?: string | null;
 	source?: GoalTaskSource;
+	tag?: GoalTaskTag;
 	estimated_minutes: number;
 	actual_minutes: number | null;
 	status: GoalTaskStatus;

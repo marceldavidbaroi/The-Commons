@@ -870,6 +870,7 @@ export type Database = {
           sort_order: number
           source: string
           status: string
+          tag: string
           title: string
           updated_at: string
         }
@@ -889,6 +890,7 @@ export type Database = {
           sort_order?: number
           source?: string
           status?: string
+          tag?: string
           title: string
           updated_at?: string
         }
@@ -907,6 +909,7 @@ export type Database = {
           sort_order?: number
           source?: string
           status?: string
+          tag?: string
           title?: string
           updated_at?: string
         }

@@ -57,7 +57,7 @@ export function buildSetupPrompt(params: {
      - Create / update / delete milestone (main feature): \`POST $THE_COMMONS_API_URL/goals/${goalId}/milestones\`, \`PATCH\` / \`DELETE $THE_COMMONS_API_URL/milestones/{milestoneId}\`
      - Create / update / delete module (core section): \`POST $THE_COMMONS_API_URL/goals/${goalId}/modules\`, \`PATCH\` / \`DELETE $THE_COMMONS_API_URL/modules/{moduleId}\`
      - Create / update / mark done / delete Definition of Done: \`POST $THE_COMMONS_API_URL/goals/${goalId}/dod\`, \`PATCH\` / \`DELETE $THE_COMMONS_API_URL/dod/{dodId}\` (mark \`is_done: true\` when related tasks are done)
-     - Create task: \`POST $THE_COMMONS_API_URL/goals/${goalId}/tasks\` with \`{ "module_id": <int>, "title": "...", "description": "...", "acceptance_note": "...", "estimated_minutes": 60 }\`
+     - Create task: \`POST $THE_COMMONS_API_URL/goals/${goalId}/tasks\` with \`{ "module_id": <int>, "title": "...", "tag": "feature|bug|test|refactor|perf|docs|chore|design|research", "description": "...", "acceptance_note": "...", "estimated_minutes": 60 }\` (\`tag\` defaults to \`"feature"\`; can also be updated via \`PATCH /tasks/{taskId}\`)
      - Claim task before coding: \`PATCH $THE_COMMONS_API_URL/tasks/{taskId}\` with \`{ "status": "in_progress" }\`
      - Complete task after tests/typecheck pass: \`PATCH $THE_COMMONS_API_URL/tasks/{taskId}\` with \`{ "status": "done", "actual_minutes": <int>, "resolution_note": "<plain-English summary of what changed and checks passed>", "external_ref": "<commit/branch>" }\`
      - Drop task (soft-cut only): \`DELETE $THE_COMMONS_API_URL/tasks/{taskId}\`
@@ -234,13 +234,13 @@ async function push(targetFile) {
       for (const t of data.tasks || []) {
         if (!t.id) {
           const created = await api('POST', \`/goals/\${GOAL_ID}/tasks\`, {
-            module_id: data.id, title: t.title, description: t.description,
+            module_id: data.id, title: t.title, tag: t.tag, description: t.description,
             acceptance_note: t.acceptance_note, estimated_minutes: t.estimated_minutes, status: t.status
           });
           Object.assign(t, created);
         } else {
           const updatedTask = await api('PATCH', \`/tasks/\${t.id}\`, {
-            title: t.title, description: t.description, acceptance_note: t.acceptance_note,
+            title: t.title, tag: t.tag, description: t.description, acceptance_note: t.acceptance_note,
             status: t.status, estimated_minutes: t.estimated_minutes, actual_minutes: t.actual_minutes,
             resolution_note: t.resolution_note, external_ref: t.external_ref
           });
@@ -296,17 +296,19 @@ else {
 }
 
 export function buildTaskAiPrompt(params: {
-	task: Pick<GoalTask, 'id' | 'title' | 'description' | 'acceptance_note'>;
+	task: Pick<GoalTask, 'id' | 'title' | 'tag' | 'description' | 'acceptance_note'>;
 	goalId: number;
 	projectKey?: string | null;
 }): string {
 	const { task, goalId } = params;
 	const projectKey = params.projectKey?.trim() || '(unset)';
+	const tag = task.tag ?? 'feature';
 	const description = task.description?.trim() || '(none)';
 	const acceptance = task.acceptance_note?.trim() || '(none)';
 
 	return `Resolve Task #${task.id} from The Commons (Goal #${goalId}, project: ${projectKey}):
 - Title: ${task.title}
+- Tag: ${tag}
 - Description: ${description}
 - Acceptance: ${acceptance}
 

@@ -449,7 +449,8 @@ class GoalsStore {
 		moduleId: number,
 		title: string,
 		estimatedMinutes = 60,
-		description?: string | null
+		description?: string | null,
+		tag: NonNullable<import('$lib/types/goals').GoalTask['tag']> = 'feature'
 	): Promise<void> {
 		if (!this.milestoneDraft) return;
 		const mod = this.milestoneDraft.modules.find((m) => m.id === moduleId);
@@ -462,7 +463,8 @@ class GoalsStore {
 			estimatedMinutes,
 			nextOrder,
 			undefined,
-			description
+			description,
+			tag
 		);
 
 		const appendTask = (modules: GoalModuleWithTasks[]) =>
@@ -716,6 +718,10 @@ function diffTasks(base: GoalModuleWithTasks[], draft: GoalModuleWithTasks[]): T
 		}
 		if (task.status !== orig.status) {
 			patch.status = task.status;
+			changed = true;
+		}
+		if (task.tag !== orig.tag) {
+			patch.tag = task.tag;
 			changed = true;
 		}
 		if (task.due_date !== orig.due_date) {
