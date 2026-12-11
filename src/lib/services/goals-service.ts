@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database.types';
 import type {
 	DefinitionOfDoneItem,
+	DodCompletedBy,
 	GoalDetail,
 	GoalModuleStatus,
 	GoalModuleWithTasks,
@@ -18,20 +19,21 @@ import type {
 export const GOALS_PAGE_SIZE = 20;
 
 const GOAL_SUMMARY_COLS =
-	'id, user_id, title, north_star, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at, total_milestones, passed_milestones';
+	'id, user_id, title, project_key, north_star, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at, total_milestones, passed_milestones';
 
 const GOAL_DETAIL_COLS =
-	'id, user_id, title, north_star, final_outcome, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at';
+	'id, user_id, title, project_key, north_star, final_outcome, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at';
 
 const MILESTONE_COLS =
 	'id, goal_id, title, sort_order, start_date, due_date, status, passed_at, retrospective_note';
 
-const DOD_COLS = 'id, goal_id, milestone_id, criterion, sort_order';
+const DOD_COLS =
+	'id, goal_id, milestone_id, criterion, sort_order, is_done, completed_at, completed_by';
 
 const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status';
 
 const TASK_COLS =
-	'id, module_id, title, acceptance_note, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order';
+	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
 
 function getClient(client?: SupabaseClient<Database>): SupabaseClient<Database> {
 	return client || getSupabaseClient();
@@ -49,7 +51,14 @@ export interface TasksCursor {
 
 export interface DodBatchOps {
 	inserts?: Array<{ criterion: string; sort_order: number }>;
-	updates?: Array<{ id: number; criterion: string; sort_order: number }>;
+	updates?: Array<{
+		id: number;
+		criterion: string;
+		sort_order: number;
+		is_done?: boolean;
+		completed_at?: string | null;
+		completed_by?: DodCompletedBy | null;
+	}>;
 	deletes?: number[];
 }
 
@@ -69,6 +78,7 @@ export interface TaskBatchOps {
 	inserts?: Array<{
 		module_id: number;
 		title: string;
+		description?: string | null;
 		acceptance_note?: string | null;
 		estimated_minutes?: number;
 		actual_minutes?: number | null;
@@ -79,7 +89,10 @@ export interface TaskBatchOps {
 	updates?: Array<{
 		id: number;
 		title?: string;
+		description?: string | null;
 		acceptance_note?: string | null;
+		resolution_note?: string | null;
+		external_ref?: string | null;
 		estimated_minutes?: number;
 		actual_minutes?: number | null;
 		status?: GoalTaskStatus;
@@ -129,14 +142,23 @@ export async function fetchGoalsPage(
 export async function createGoal(
 	title: string,
 	userId: string,
-	customClient?: SupabaseClient<Database>
+	customClient?: SupabaseClient<Database>,
+	projectKey?: string | null
 ): Promise<GoalSummary> {
 	const supabase = getClient(customClient);
+	const insertPayload: Database['public']['Tables']['goals']['Insert'] = {
+		user_id: userId,
+		title,
+		status: 'draft'
+	};
+	if (projectKey !== undefined) {
+		insertPayload.project_key = projectKey;
+	}
 	const { data, error } = await supabase
 		.from('goals')
-		.insert({ user_id: userId, title, status: 'draft' })
+		.insert(insertPayload)
 		.select(
-			'id, user_id, title, north_star, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at'
+			'id, user_id, title, project_key, north_star, start_date, target_end_date, weekly_hours_budget, status, created_at, updated_at'
 		)
 		.single();
 
@@ -373,6 +395,7 @@ export async function saveGoalArchitecture(
 	goalId: number,
 	goalPatch: Partial<{
 		title: string;
+		project_key: string | null;
 		north_star: string | null;
 		final_outcome: string | null;
 		start_date: string | null;
@@ -640,7 +663,8 @@ export async function createGoalTask(
 	title: string,
 	estimatedMinutes: number,
 	sortOrder: number,
-	customClient?: SupabaseClient<Database>
+	customClient?: SupabaseClient<Database>,
+	description?: string | null
 ): Promise<GoalTask> {
 	const supabase = getClient(customClient);
 	const { data, error } = await supabase
@@ -648,6 +672,7 @@ export async function createGoalTask(
 		.insert({
 			module_id: moduleId,
 			title,
+			description: description ?? null,
 			estimated_minutes: estimatedMinutes,
 			sort_order: sortOrder,
 			status: 'todo'
@@ -660,6 +685,30 @@ export async function createGoalTask(
 }
 
 /**
+ * Toggle a Definition of Done item as completed/uncompleted by a human user.
+ */
+export async function toggleDodItem(
+	dodId: number,
+	isDone: boolean,
+	customClient?: SupabaseClient<Database>
+): Promise<DefinitionOfDoneItem> {
+	const supabase = getClient(customClient);
+	const { data, error } = await supabase
+		.from('definition_of_done_items')
+		.update({
+			is_done: isDone,
+			completed_at: isDone ? new Date().toISOString() : null,
+			completed_by: isDone ? 'human' : null
+		})
+		.eq('id', dodId)
+		.select(DOD_COLS)
+		.single();
+
+	if (error) throw error;
+	return data as DefinitionOfDoneItem;
+}
+
+/**
  * Delete a goal task by ID.
  */
 export async function deleteGoalTask(
@@ -669,6 +718,28 @@ export async function deleteGoalTask(
 	const supabase = getClient(customClient);
 	const { error } = await supabase.from('goal_tasks').delete().eq('id', taskId);
 	if (error) throw error;
+}
+
+/**
+ * Permanently delete an archived goal by ID.
+ */
+export async function deleteArchivedGoal(
+	goalId: number,
+	customClient?: SupabaseClient<Database>
+): Promise<void> {
+	const supabase = getClient(customClient);
+	const { data, error } = await supabase
+		.from('goals')
+		.delete()
+		.eq('id', goalId)
+		.eq('status', 'archived')
+		.select('id')
+		.maybeSingle();
+
+	if (error) throw error;
+	if (!data) {
+		throw new Error('Only archived goals can be deleted.');
+	}
 }
 
 async function applyDodBatchOps(
@@ -709,10 +780,11 @@ async function applyDodBatchOps(
 	const updatedDod: DefinitionOfDoneItem[] = [];
 	if (ops.updates && ops.updates.length > 0) {
 		for (const item of ops.updates) {
+			const { id, ...fields } = item;
 			const { data, error } = await supabase
 				.from('definition_of_done_items')
-				.update({ criterion: item.criterion, sort_order: item.sort_order })
-				.eq('id', item.id)
+				.update(fields)
+				.eq('id', id)
 				.select(DOD_COLS)
 				.single();
 			if (error) throw error;

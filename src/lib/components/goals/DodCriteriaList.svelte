@@ -6,11 +6,39 @@
 		goalId: number;
 		milestoneId?: number | null;
 		onChange: (items: DefinitionOfDoneItem[]) => void;
+		onToggleDone?: (dodId: number, isDone: boolean) => Promise<void> | void;
 	}
 
-	let { items, goalId, milestoneId = null, onChange }: Props = $props();
+	let { items, goalId, milestoneId = null, onChange, onToggleDone }: Props = $props();
 
 	let newCriterion = $state('');
+	let togglingId = $state<number | null>(null);
+
+	async function handleToggle(item: DefinitionOfDoneItem) {
+		if (item.id < 0 || togglingId === item.id) return;
+		const nextDone = !item.is_done;
+		if (onToggleDone) {
+			togglingId = item.id;
+			try {
+				await onToggleDone(item.id, nextDone);
+			} finally {
+				if (togglingId === item.id) togglingId = null;
+			}
+		} else {
+			onChange(
+				items.map((i) =>
+					i.id === item.id
+						? {
+								...i,
+								is_done: nextDone,
+								completed_at: nextDone ? new Date().toISOString() : null,
+								completed_by: nextDone ? 'human' : null
+							}
+						: i
+				)
+			);
+		}
+	}
 
 	function addCriterion() {
 		const trimmed = newCriterion.trim();
@@ -55,6 +83,15 @@
 		<ul class="goals-dod-list">
 			{#each items as item, idx (item.id)}
 				<li class="goals-dod-item">
+					{#if item.id > 0}
+						<input
+							type="checkbox"
+							checked={Boolean(item.is_done)}
+							disabled={togglingId === item.id}
+							onchange={() => handleToggle(item)}
+							aria-label={`Mark "${item.criterion}" done`}
+						/>
+					{/if}
 					<div class="goals-dod-reorder">
 						<button
 							type="button"
@@ -81,7 +118,13 @@
 						oninput={(e) => updateCriterion(item.id, e.currentTarget.value)}
 						placeholder="Binary pass/fail condition..."
 						class="goals-inline-input"
+						style={item.is_done ? 'text-decoration: line-through; opacity: 0.7;' : ''}
 					/>
+					{#if item.is_done && item.completed_by}
+						<span class="goals-count-pill" title={`Completed by ${item.completed_by}`}>
+							{item.completed_by}
+						</span>
+					{/if}
 					<button
 						type="button"
 						onclick={() => removeCriterion(item.id)}

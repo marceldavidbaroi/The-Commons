@@ -1,8 +1,11 @@
 <script lang="ts">
-	import type { GoalModuleStatus, GoalModuleWithTasks, GoalTaskStatus } from '$lib/types/goals';
+	import type { GoalModuleStatus, GoalModuleWithTasks, GoalTask, GoalTaskStatus } from '$lib/types/goals';
+	import { buildTaskAiPrompt } from '$lib/utils/goal-prompts';
 
 	interface Props {
 		module: GoalModuleWithTasks;
+		goalId?: number;
+		projectKey?: string | null;
 		index?: number;
 		total?: number;
 		onMoveModule?: (index: number, direction: -1 | 1) => void;
@@ -11,13 +14,21 @@
 		onDeleteModule: (moduleId: number) => void;
 		onOpenNote: (moduleId: number) => void;
 		onOpenTaskNote: (moduleId: number, taskId: number) => void;
-		onAddTask: (moduleId: number, title: string, estimatedMinutes: number) => Promise<void>;
+		onOpenTaskDetail?: (moduleId: number, taskId: number) => void;
+		onAddTask: (
+			moduleId: number,
+			title: string,
+			estimatedMinutes: number,
+			description?: string | null
+		) => Promise<void>;
 		onDeleteTask: (moduleId: number, taskId: number) => Promise<void>;
 		onLoadMoreTasks: (moduleId: number) => Promise<void>;
 	}
 
 	let {
 		module,
+		goalId,
+		projectKey = null,
 		index = 0,
 		total = 1,
 		onMoveModule,
@@ -26,16 +37,20 @@
 		onDeleteModule,
 		onOpenNote,
 		onOpenTaskNote,
+		onOpenTaskDetail,
 		onAddTask,
 		onDeleteTask,
 		onLoadMoreTasks
 	}: Props = $props();
 
 	let newTaskTitle = $state('');
+	let newTaskDescription = $state('');
+	let showNewTaskDescription = $state(false);
 	let newTaskMinutes = $state(60);
 	let addingTask = $state(false);
 	let loadingMore = $state(false);
 	let deletingTaskId = $state<number | null>(null);
+	let copiedTaskId = $state<number | null>(null);
 
 	const MODULE_STATUSES: GoalModuleStatus[] = ['pending', 'in_progress', 'completed', 'deferred'];
 	const TASK_STATUSES: GoalTaskStatus[] = ['todo', 'in_progress', 'done', 'cut'];
@@ -47,12 +62,28 @@
 		addingTask = true;
 		try {
 			const mins = Math.min(240, Math.max(15, Number(newTaskMinutes) || 60));
-			await onAddTask(module.id, trimmed, mins);
+			const desc = newTaskDescription.trim() || null;
+			await onAddTask(module.id, trimmed, mins, desc);
 			newTaskTitle = '';
+			newTaskDescription = '';
+			showNewTaskDescription = false;
 			newTaskMinutes = 60;
 		} finally {
 			addingTask = false;
 		}
+	}
+
+	async function handleCopyTaskPrompt(task: GoalTask) {
+		const prompt = buildTaskAiPrompt({
+			task,
+			goalId: goalId ?? 0,
+			projectKey
+		});
+		await navigator.clipboard.writeText(prompt);
+		copiedTaskId = task.id;
+		setTimeout(() => {
+			if (copiedTaskId === task.id) copiedTaskId = null;
+		}, 2000);
 	}
 
 	async function handleLoadMore() {
@@ -185,6 +216,9 @@
 							bind:value={task.title}
 							class="goals-inline-input {task.status === 'cut' ? 'goals-task-cut' : ''}"
 						/>
+						{#if task.source === 'api'}
+							<span class="goals-count-pill" title="Created via Public API">API</span>
+						{/if}
 
 						<div class="goals-task-meta">
 							<label style="display: flex; align-items: center; gap: 4px;" title="Estimated minutes (15-240)">
@@ -230,6 +264,26 @@
 								{stripHtml(task.acceptance_note) ? 'Note •' : '+ Note'}
 							</button>
 
+							{#if onOpenTaskDetail}
+								<button
+									type="button"
+									onclick={() => onOpenTaskDetail(module.id, task.id)}
+									class="goals-btn-secondary goals-btn-sm {task.description || task.resolution_note || task.external_ref ? 'goals-btn-has-note' : ''}"
+									title="View / edit task description & resolution"
+								>
+									{task.description || task.resolution_note || task.external_ref ? 'Details •' : 'Details'}
+								</button>
+							{/if}
+
+							<button
+								type="button"
+								onclick={() => handleCopyTaskPrompt(task)}
+								class="goals-btn-secondary goals-btn-sm"
+								title="Copy AI Prompt for this task"
+							>
+								{copiedTaskId === task.id ? 'Copied!' : 'AI Prompt'}
+							</button>
+
 							<button
 								type="button"
 								onclick={() => handleDeleteTask(task.id)}
@@ -259,30 +313,48 @@
 		</div>
 	{/if}
 
-	<form onsubmit={handleAddTask} class="goals-module-footer">
-		<input
-			type="text"
-			bind:value={newTaskTitle}
-			placeholder="+ Add Task..."
-			class="goals-input"
-			style="flex: 1;"
-		/>
-		<input
-			type="number"
-			min="15"
-			max="240"
-			step="15"
-			bind:value={newTaskMinutes}
-			aria-label="Estimated minutes"
-			class="goals-num-input"
-		/>
-		<span class="goals-muted" style="font-size: 0.75rem;">m</span>
-		<button
-			type="submit"
-			disabled={!newTaskTitle.trim() || addingTask}
-			class="goals-btn-primary goals-btn-sm"
-		>
-			{addingTask ? 'Adding...' : 'Add'}
-		</button>
+	<form onsubmit={handleAddTask} class="goals-module-footer" style="flex-direction: column; align-items: stretch; gap: 8px;">
+		<div style="display: flex; align-items: center; gap: 8px;">
+			<input
+				type="text"
+				bind:value={newTaskTitle}
+				placeholder="+ Add Task..."
+				class="goals-input"
+				style="flex: 1;"
+			/>
+			<button
+				type="button"
+				onclick={() => (showNewTaskDescription = !showNewTaskDescription)}
+				class="goals-btn-secondary goals-btn-sm"
+				title="Add task description"
+			>
+				{showNewTaskDescription ? 'Hide Desc' : '+ Desc'}
+			</button>
+			<input
+				type="number"
+				min="15"
+				max="240"
+				step="15"
+				bind:value={newTaskMinutes}
+				aria-label="Estimated minutes"
+				class="goals-num-input"
+			/>
+			<span class="goals-muted" style="font-size: 0.75rem;">m</span>
+			<button
+				type="submit"
+				disabled={!newTaskTitle.trim() || addingTask}
+				class="goals-btn-primary goals-btn-sm"
+			>
+				{addingTask ? 'Adding...' : 'Add'}
+			</button>
+		</div>
+		{#if showNewTaskDescription}
+			<textarea
+				rows="2"
+				bind:value={newTaskDescription}
+				placeholder="Optional task description (repro steps, target files, context)..."
+				class="goals-textarea"
+			></textarea>
+		{/if}
 	</form>
 </div>

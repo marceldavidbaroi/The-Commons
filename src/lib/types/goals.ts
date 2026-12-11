@@ -2,11 +2,15 @@ export type GoalStatus = 'draft' | 'active' | 'completed' | 'archived';
 export type MilestoneStatus = 'locked' | 'in_progress' | 'passed' | 'slipped';
 export type GoalModuleStatus = 'pending' | 'in_progress' | 'completed' | 'deferred';
 export type GoalTaskStatus = 'todo' | 'in_progress' | 'done' | 'cut';
+export type GoalTaskSource = 'web' | 'api';
+export type DodCompletedBy = 'human' | 'agent';
+export type GoalApiTokenScope = 'read' | 'read_write';
 
 export interface GoalSummary {
 	id: number;
 	user_id: string;
 	title: string;
+	project_key?: string | null;
 	north_star: string | null;
 	start_date: string | null;
 	target_end_date: string | null;
@@ -24,6 +28,9 @@ export interface DefinitionOfDoneItem {
 	milestone_id: number | null;
 	criterion: string;
 	sort_order: number;
+	is_done?: boolean;
+	completed_at?: string | null;
+	completed_by?: DodCompletedBy | null;
 }
 
 export interface MilestoneSummary {
@@ -43,6 +50,7 @@ export interface GoalDetail {
 	id: number;
 	user_id: string;
 	title: string;
+	project_key?: string | null;
 	north_star: string | null;
 	final_outcome: string | null;
 	start_date: string | null;
@@ -59,13 +67,42 @@ export interface GoalTask {
 	id: number;
 	module_id: number;
 	title: string;
+	description?: string | null;
 	acceptance_note: string | null;
+	resolution_note?: string | null;
+	external_ref?: string | null;
+	source?: GoalTaskSource;
 	estimated_minutes: number;
 	actual_minutes: number | null;
 	status: GoalTaskStatus;
 	due_date: string | null;
 	completed_at: string | null;
 	sort_order: number;
+	created_at?: string;
+	updated_at?: string;
+}
+
+export interface GoalApiToken {
+	id: number;
+	user_id: string;
+	goal_id: number;
+	project_key: string | null;
+	label: string;
+	token_prefix: string;
+	scope: GoalApiTokenScope;
+	last_used_at: string | null;
+	expires_at: string | null;
+	revoked_at: string | null;
+	created_at: string;
+}
+
+export interface ProvisionedGoalApiToken {
+	id: number;
+	token: string;
+	token_prefix: string;
+	label: string;
+	scope: GoalApiTokenScope;
+	created_at: string;
 }
 
 export interface GoalModuleWithTasks {

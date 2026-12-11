@@ -5,10 +5,14 @@
 	import { goalsStore } from '$lib/state/goals.svelte';
 	import StatusBadge from '$lib/components/goals/StatusBadge.svelte';
 	import CreateGoalDialog from '$lib/components/goals/CreateGoalDialog.svelte';
+	import DeleteGoalDialog from '$lib/components/goals/DeleteGoalDialog.svelte';
 
 	let createOpen = $state(false);
 	let creating = $state(false);
 	let errorMsg = $state<string | null>(null);
+	let deleteTarget = $state<{ id: number; title: string } | null>(null);
+	let deletingGoal = $state(false);
+	let deleteGoalError = $state<string | null>(null);
 
 	onMount(() => {
 		goalsStore.loadGoals().catch((err) => {
@@ -16,7 +20,7 @@
 		});
 	});
 
-	async function handleCreateGoal(title: string) {
+	async function handleCreateGoal(title: string, projectKey: string | null) {
 		creating = true;
 		errorMsg = null;
 		try {
@@ -25,13 +29,27 @@
 			if (userError || !userData.user) {
 				throw new Error('You must be signed in to create a goal.');
 			}
-			const created = await goalsStore.addGoal(title, userData.user.id);
+			const created = await goalsStore.addGoal(title, userData.user.id, projectKey);
 			createOpen = false;
 			await goto(`/goal/${created.id}`);
 		} catch (err) {
 			errorMsg = err instanceof Error ? err.message : 'Failed to create goal';
 		} finally {
 			creating = false;
+		}
+	}
+
+	async function handleConfirmDeleteGoal() {
+		if (!deleteTarget || deletingGoal) return;
+		deletingGoal = true;
+		deleteGoalError = null;
+		try {
+			await goalsStore.deleteGoal(deleteTarget.id);
+			deleteTarget = null;
+		} catch (err) {
+			deleteGoalError = err instanceof Error ? err.message : 'Failed to delete goal';
+		} finally {
+			deletingGoal = false;
 		}
 	}
 
@@ -87,8 +105,23 @@
 							<p class="goals-card-desc">{goal.north_star}</p>
 						{/if}
 					</div>
-					<div class="goals-card-footer">
-						{formatTimebox(goal.start_date, goal.target_end_date)}
+					<div class="goals-card-footer" style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+						<span>{formatTimebox(goal.start_date, goal.target_end_date)}</span>
+						{#if goal.status === 'archived'}
+							<button
+								type="button"
+								onclick={(e) => {
+									e.preventDefault();
+									e.stopPropagation();
+									deleteGoalError = null;
+									deleteTarget = { id: goal.id, title: goal.title };
+								}}
+								aria-label={`Delete archived goal ${goal.title}`}
+								class="goals-btn-danger-outline goals-btn-sm"
+							>
+								Delete
+							</button>
+						{/if}
 					</div>
 				</a>
 			{/each}
@@ -115,3 +148,17 @@
 	onCreate={handleCreateGoal}
 	onClose={() => (createOpen = false)}
 />
+
+{#if deleteTarget}
+	<DeleteGoalDialog
+		open={true}
+		goalTitle={deleteTarget.title}
+		deleting={deletingGoal}
+		error={deleteGoalError}
+		onConfirm={handleConfirmDeleteGoal}
+		onCancel={() => {
+			deleteTarget = null;
+			deleteGoalError = null;
+		}}
+	/>
+{/if}

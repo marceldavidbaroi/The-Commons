@@ -9,6 +9,7 @@
 	import DodCriteriaList from '$lib/components/goals/DodCriteriaList.svelte';
 	import GoalModuleCard from '$lib/components/goals/GoalModuleCard.svelte';
 	import RichNoteDrawer from '$lib/components/goals/RichNoteDrawer.svelte';
+	import TaskDetailDrawer from '$lib/components/goals/TaskDetailDrawer.svelte';
 
 	let errorMsg = $state<string | null>(null);
 	let newModuleTitle = $state('');
@@ -19,6 +20,7 @@
 	let activeDrawer = $state<
 		| { type: 'module'; moduleId: number }
 		| { type: 'task'; moduleId: number; taskId: number }
+		| { type: 'taskDetail'; moduleId: number; taskId: number }
 		| { type: 'retro' }
 		| null
 	>(null);
@@ -33,6 +35,14 @@
 
 	const activeNoteTask = $derived(
 		activeDrawer?.type === 'task'
+			? (goalsStore.milestoneDraft?.modules
+					.find((m) => m.id === activeDrawer.moduleId)
+					?.tasks.find((t) => t.id === activeDrawer.taskId) ?? null)
+			: null
+	);
+
+	const activeDetailTask = $derived(
+		activeDrawer?.type === 'taskDetail'
 			? (goalsStore.milestoneDraft?.modules
 					.find((m) => m.id === activeDrawer.moduleId)
 					?.tasks.find((t) => t.id === activeDrawer.taskId) ?? null)
@@ -260,6 +270,7 @@
 						goalId={draft.goal_id}
 						milestoneId={draft.id}
 						onChange={(items) => (draft.dod_items = items)}
+						onToggleDone={(dodId, isDone) => goalsStore.toggleDodDone(dodId, isDone)}
 					/>
 				</section>
 
@@ -309,6 +320,8 @@
 							>
 								<GoalModuleCard
 									module={mod}
+									goalId={draft.goal_id}
+									projectKey={goalsStore.goalDraft?.id === draft.goal_id ? goalsStore.goalDraft.project_key : null}
 									index={idx}
 									total={draft.modules.length}
 									onMoveModule={(i, dir) => goalsStore.reorderModules(i, i + dir)}
@@ -327,9 +340,15 @@
 									onOpenNote={(modId) => (activeDrawer = { type: 'module', moduleId: modId })}
 									onOpenTaskNote={(modId, taskId) =>
 										(activeDrawer = { type: 'task', moduleId: modId, taskId })}
-									onAddTask={(modId, title, mins) => goalsStore.addTask(modId, title, mins)}
+									onOpenTaskDetail={(modId, taskId) =>
+										(activeDrawer = { type: 'taskDetail', moduleId: modId, taskId })}
+									onAddTask={(modId, title, mins, desc) =>
+										goalsStore.addTask(modId, title, mins, desc)}
 									onDeleteTask={async (modId, taskId) => {
-										if (activeDrawer?.type === 'task' && activeDrawer.taskId === taskId) {
+										if (
+											(activeDrawer?.type === 'task' || activeDrawer?.type === 'taskDetail') &&
+											activeDrawer.taskId === taskId
+										) {
 											activeDrawer = null;
 										}
 										await goalsStore.deleteTask(modId, taskId);
@@ -406,4 +425,12 @@
 			activeNoteModule.description = html;
 		}
 	}}
+/>
+
+<TaskDetailDrawer
+	open={activeDetailTask !== null}
+	task={activeDetailTask}
+	{goalId}
+	projectKey={goalsStore.goalDraft?.id === goalId ? goalsStore.goalDraft.project_key : null}
+	onClose={() => (activeDrawer = null)}
 />

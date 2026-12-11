@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { goalsStore } from '$lib/state/goals.svelte';
 	import type { GoalStatus } from '$lib/types/goals';
@@ -7,6 +8,7 @@
 	import StatusBadge from '$lib/components/goals/StatusBadge.svelte';
 	import DodCriteriaList from '$lib/components/goals/DodCriteriaList.svelte';
 	import DeleteMilestoneDialog from '$lib/components/goals/DeleteMilestoneDialog.svelte';
+	import DeleteGoalDialog from '$lib/components/goals/DeleteGoalDialog.svelte';
 
 	let errorMsg = $state<string | null>(null);
 	let newMilestoneTitle = $state('');
@@ -14,6 +16,9 @@
 	let deleteTarget = $state<{ id: number; title: string } | null>(null);
 	let deletingMilestone = $state(false);
 	let deleteError = $state<string | null>(null);
+	let deleteGoalOpen = $state(false);
+	let deletingGoal = $state(false);
+	let deleteGoalError = $state<string | null>(null);
 	let copyingStructure = $state(false);
 	let copiedStructure = $state(false);
 	let draggedMilestoneIdx = $state<number | null>(null);
@@ -76,6 +81,21 @@
 		}
 	}
 
+	async function handleConfirmDeleteGoal() {
+		if (deletingGoal || !Number.isFinite(goalId)) return;
+		deletingGoal = true;
+		deleteGoalError = null;
+		try {
+			await goalsStore.deleteGoal(goalId);
+			deleteGoalOpen = false;
+			await goto('/goals');
+		} catch (err) {
+			deleteGoalError = err instanceof Error ? err.message : 'Failed to delete goal';
+		} finally {
+			deletingGoal = false;
+		}
+	}
+
 	async function handleCopyStructure() {
 		if (copyingStructure || !Number.isFinite(goalId)) return;
 		copyingStructure = true;
@@ -113,6 +133,20 @@
 			<div class="goals-bar-actions">
 				{#if goalsStore.isGoalDirty}
 					<span class="goals-dirty-indicator">Unsaved edits</span>
+				{/if}
+				<a href={`/goal/${goalId}/tokens`} class="goals-btn-secondary">Access Tokens</a>
+				{#if goalsStore.goalBaseline?.status === 'archived'}
+					<button
+						type="button"
+						onclick={() => {
+							deleteGoalError = null;
+							deleteGoalOpen = true;
+						}}
+						disabled={goalsStore.goalSaving || deletingGoal}
+						class="goals-btn-danger-outline"
+					>
+						Delete
+					</button>
 				{/if}
 				<button
 					type="button"
@@ -242,6 +276,7 @@
 						goalId={draft.id}
 						milestoneId={null}
 						onChange={(items) => (draft.dod_items = items)}
+						onToggleDone={(dodId, isDone) => goalsStore.toggleDodDone(dodId, isDone)}
 					/>
 				</section>
 
@@ -377,6 +412,20 @@
 		onCancel={() => {
 			deleteTarget = null;
 			deleteError = null;
+		}}
+	/>
+{/if}
+
+{#if deleteGoalOpen && goalsStore.goalBaseline}
+	<DeleteGoalDialog
+		open={true}
+		goalTitle={goalsStore.goalBaseline.title}
+		deleting={deletingGoal}
+		error={deleteGoalError}
+		onConfirm={handleConfirmDeleteGoal}
+		onCancel={() => {
+			deleteGoalOpen = false;
+			deleteGoalError = null;
 		}}
 	/>
 {/if}

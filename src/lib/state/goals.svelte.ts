@@ -11,6 +11,7 @@ import {
 	createGoalTask,
 	createMilestone,
 	createModule,
+	deleteArchivedGoal as deleteArchivedGoalService,
 	deleteGoalTask as deleteGoalTaskService,
 	deleteMilestone as deleteMilestoneService,
 	fetchGoalDetail,
@@ -22,11 +23,13 @@ import {
 	reorderMilestones as reorderMilestonesService,
 	saveGoalArchitecture,
 	saveMilestoneExecution,
+	toggleDodItem,
 	type DodBatchOps,
 	type GoalsCursor,
 	type ModuleBatchOps,
 	type TaskBatchOps
 } from '$lib/services/goals-service';
+import { updateGoalProjectKey } from '$lib/services/goal-tokens-service';
 
 function clone<T>(value: T): T {
 	return structuredClone($state.snapshot(value)) as T;
@@ -99,10 +102,60 @@ class GoalsStore {
 		}
 	}
 
-	async addGoal(title: string, userId: string): Promise<GoalSummary> {
-		const created = await createGoal(title, userId);
+	async addGoal(title: string, userId: string, projectKey?: string | null): Promise<GoalSummary> {
+		const created = await createGoal(title, userId, undefined, projectKey);
 		this.goals = [created, ...this.goals];
 		return created;
+	}
+
+	async updateProjectKey(goalId: number, projectKey: string | null): Promise<void> {
+		const updated = await updateGoalProjectKey(goalId, projectKey);
+		this.goals = this.goals.map((g) =>
+			g.id === goalId
+				? { ...g, project_key: updated.project_key, updated_at: updated.updated_at }
+				: g
+		);
+		const cached = this.goalCache.get(goalId);
+		if (cached) {
+			this.goalCache.set(goalId, {
+				...cached,
+				project_key: updated.project_key,
+				updated_at: updated.updated_at
+			});
+		}
+		if (this.goalBaseline?.id === goalId) {
+			this.goalBaseline = {
+				...this.goalBaseline,
+				project_key: updated.project_key,
+				updated_at: updated.updated_at
+			};
+		}
+		if (this.goalDraft?.id === goalId) {
+			this.goalDraft = {
+				...this.goalDraft,
+				project_key: updated.project_key,
+				updated_at: updated.updated_at
+			};
+		}
+	}
+
+	async deleteGoal(goalId: number): Promise<void> {
+		await deleteArchivedGoalService(goalId);
+		this.goals = this.goals.filter((g) => g.id !== goalId);
+		this.goalCache.delete(goalId);
+		for (const [milestoneId, ms] of this.milestoneCache.entries()) {
+			if (ms.goal_id === goalId) {
+				this.milestoneCache.delete(milestoneId);
+			}
+		}
+		if (this.goalBaseline?.id === goalId) {
+			this.goalBaseline = null;
+			this.goalDraft = null;
+		}
+		if (this.milestoneBaseline?.goal_id === goalId) {
+			this.milestoneBaseline = null;
+			this.milestoneDraft = null;
+		}
 	}
 
 	async loadGoalDetail(goalId: number, force = false): Promise<void> {
@@ -138,6 +191,7 @@ class GoalsStore {
 
 			const goalPatch: Record<string, unknown> = {};
 			if (draft.title !== base.title) goalPatch.title = draft.title;
+			if (draft.project_key !== base.project_key) goalPatch.project_key = draft.project_key;
 			if (draft.north_star !== base.north_star) goalPatch.north_star = draft.north_star;
 			if (draft.final_outcome !== base.final_outcome) goalPatch.final_outcome = draft.final_outcome;
 			if (draft.start_date !== base.start_date) goalPatch.start_date = draft.start_date;
@@ -179,6 +233,7 @@ class GoalsStore {
 					? {
 							...g,
 							title: updatedGoal.title,
+							project_key: updatedGoal.project_key,
 							north_star: updatedGoal.north_star,
 							start_date: updatedGoal.start_date,
 							target_end_date: updatedGoal.target_end_date,
@@ -390,13 +445,25 @@ class GoalsStore {
 		return created;
 	}
 
-	async addTask(moduleId: number, title: string, estimatedMinutes = 60): Promise<void> {
+	async addTask(
+		moduleId: number,
+		title: string,
+		estimatedMinutes = 60,
+		description?: string | null
+	): Promise<void> {
 		if (!this.milestoneDraft) return;
 		const mod = this.milestoneDraft.modules.find((m) => m.id === moduleId);
 		const nextOrder =
 			mod && mod.tasks.length > 0 ? Math.max(...mod.tasks.map((t) => t.sort_order)) + 1 : 0;
 
-		const created = await createGoalTask(moduleId, title, estimatedMinutes, nextOrder);
+		const created = await createGoalTask(
+			moduleId,
+			title,
+			estimatedMinutes,
+			nextOrder,
+			undefined,
+			description
+		);
 
 		const appendTask = (modules: GoalModuleWithTasks[]) =>
 			modules.map((m) =>
@@ -434,6 +501,37 @@ class GoalsStore {
 			this.milestoneBaseline = {
 				...this.milestoneBaseline,
 				modules: removeTask(this.milestoneBaseline.modules)
+			};
+			this.milestoneCache.set(this.milestoneBaseline.id, clone(this.milestoneBaseline));
+		}
+	}
+
+	async toggleDodDone(dodId: number, isDone: boolean): Promise<void> {
+		const updated = await toggleDodItem(dodId, isDone);
+
+		const replaceDod = (items: DefinitionOfDoneItem[]) =>
+			items.map((item) => (item.id === dodId ? updated : item));
+
+		if (this.goalDraft) {
+			this.goalDraft = { ...this.goalDraft, dod_items: replaceDod(this.goalDraft.dod_items) };
+		}
+		if (this.goalBaseline) {
+			this.goalBaseline = {
+				...this.goalBaseline,
+				dod_items: replaceDod(this.goalBaseline.dod_items)
+			};
+			this.goalCache.set(this.goalBaseline.id, clone(this.goalBaseline));
+		}
+		if (this.milestoneDraft) {
+			this.milestoneDraft = {
+				...this.milestoneDraft,
+				dod_items: replaceDod(this.milestoneDraft.dod_items)
+			};
+		}
+		if (this.milestoneBaseline) {
+			this.milestoneBaseline = {
+				...this.milestoneBaseline,
+				dod_items: replaceDod(this.milestoneBaseline.dod_items)
 			};
 			this.milestoneCache.set(this.milestoneBaseline.id, clone(this.milestoneBaseline));
 		}
@@ -499,9 +597,25 @@ function diffDodItems(
 		.filter((item) => {
 			if (item.id < 0) return false;
 			const orig = baseMap.get(item.id);
-			return orig && (orig.criterion !== item.criterion || orig.sort_order !== item.sort_order);
+			return (
+				orig &&
+				(orig.criterion !== item.criterion ||
+					orig.sort_order !== item.sort_order ||
+					orig.is_done !== item.is_done)
+			);
 		})
-		.map((item) => ({ id: item.id, criterion: item.criterion, sort_order: item.sort_order }));
+		.map((item) => ({
+			id: item.id,
+			criterion: item.criterion,
+			sort_order: item.sort_order,
+			...(item.is_done !== undefined
+				? {
+						is_done: item.is_done,
+						completed_at: item.completed_at ?? null,
+						completed_by: item.completed_by ?? null
+					}
+				: {})
+		}));
 
 	return { inserts, updates, deletes };
 }
@@ -573,6 +687,10 @@ function diffTasks(base: GoalModuleWithTasks[], draft: GoalModuleWithTasks[]): T
 		let changed = false;
 		if (task.title !== orig.title) {
 			patch.title = task.title;
+			changed = true;
+		}
+		if (task.description !== orig.description) {
+			patch.description = task.description ?? null;
 			changed = true;
 		}
 		if (task.acceptance_note !== orig.acceptance_note) {
