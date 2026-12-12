@@ -4,8 +4,12 @@
 	import { homeWidgetsStore } from '$lib/state/home-widgets.svelte';
 	import TaskReminderWidget from '$lib/components/home/TaskReminderWidget.svelte';
 	import AddWidgetModal from '$lib/components/home/AddWidgetModal.svelte';
+	import TodayLiturgicalWidget from '../liturgical/components/TodayLiturgicalWidget.svelte';
+	import DayDetailDrawer from '../liturgical/components/DayDetailDrawer.svelte';
+	import type { LiturgicalDay } from '$lib/liturgical/types';
 
 	let showAddModal = $state(false);
+	let selectedLiturgicalDay = $state<LiturgicalDay | null>(null);
 
 	onMount(() => {
 		homeWidgetsStore.loadWidgets();
@@ -34,6 +38,8 @@
 			</button>
 		</div>
 	</header>
+
+	<TodayLiturgicalWidget onSelectDay={(day) => (selectedLiturgicalDay = day)} />
 
 	{#if homeWidgetsStore.widgets.length === 0}
 		<div class="home-empty">
@@ -69,6 +75,11 @@
 	open={showAddModal}
 	onClose={() => (showAddModal = false)}
 	onAdd={(type) => homeWidgetsStore.addWidget(type)}
+/>
+
+<DayDetailDrawer
+	day={selectedLiturgicalDay}
+	onClose={() => (selectedLiturgicalDay = null)}
 />
 
 <style>

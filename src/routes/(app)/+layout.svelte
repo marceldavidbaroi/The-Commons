@@ -60,6 +60,11 @@
 			icon: "flashcards",
 		},
 		{
+			path: "/liturgical",
+			label: "Liturgical",
+			icon: "liturgical",
+		},
+		{
 			path: "/music",
 			label: "Music",
 			icon: "music",
@@ -226,6 +231,22 @@
 		>
 			<rect x="2" y="7" width="16" height="13" rx="2" />
 			<path d="M6 3h14a2 2 0 0 1 2 2v12" />
+		</svg>
+	{:else if iconName === "liturgical"}
+		<svg
+			class="sidebar-icon"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<rect x="3" y="4" width="18" height="18" rx="2" />
+			<line x1="16" y1="2" x2="16" y2="6" />
+			<line x1="8" y1="2" x2="8" y2="6" />
+			<line x1="3" y1="10" x2="21" y2="10" />
+			<path d="M12 13v6M9.5 15.5h5" />
 		</svg>
 	{:else if iconName === "music"}
 		<svg
@@ -521,7 +542,11 @@
 
 	<!-- Main Content Area -->
 	<main class="main-content">
-		<div class="content-wrapper" class:full-bleed={page.url.pathname.startsWith("/wiki") || page.url.pathname.startsWith("/quick-note") || page.url.pathname.startsWith("/movies") || (page.url.pathname.startsWith("/erd/") && page.url.pathname.includes("/groups/"))}>
+		<div
+			class="content-wrapper"
+			class:full-width={page.url.pathname.startsWith("/liturgical")}
+			class:full-bleed={page.url.pathname.startsWith("/wiki") || page.url.pathname.startsWith("/quick-note") || page.url.pathname.startsWith("/movies") || (page.url.pathname.startsWith("/erd/") && page.url.pathname.includes("/groups/"))}
+		>
 			{@render children()}
 		</div>
 	</main>
@@ -1017,6 +1042,10 @@
 		box-sizing: border-box;
 	}
 
+	.content-wrapper.full-width {
+		max-width: none;
+	}
+
 	.content-wrapper.full-bleed {
 		max-width: none;
 		padding: 0;
@@ -1129,7 +1158,11 @@
 			padding: 0.875rem 1rem calc(env(safe-area-inset-bottom, 0px) + 2rem);
 		}
 
-		.content-wrapper.full-bleed {
+		.content-wrapper.full-width {
+		max-width: none;
+	}
+
+	.content-wrapper.full-bleed {
 			padding: 0;
 		}
 	}
