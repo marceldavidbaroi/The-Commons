@@ -10,16 +10,18 @@ import type {
 	GoalStatus,
 	GoalSummary,
 	GoalTask,
+	GoalTaskPriority,
 	GoalTaskStatus,
 	GoalTaskTag,
 	GoalTasksFilter,
 	GoalTasksPage,
 	GoalTasksSort,
+	GoalTasksSummary,
 	MilestoneDetail,
 	MilestoneStatus,
 	MilestoneSummary
 } from '$lib/types/goals';
-import { queryGoalTasksPage } from '$lib/services/goal-tasks-query';
+import { queryGoalTasksPage, queryGoalTasksSummary } from '$lib/services/goal-tasks-query';
 
 export const GOALS_PAGE_SIZE = 20;
 
@@ -38,7 +40,7 @@ const DOD_COLS =
 const MODULE_COLS = 'id, milestone_id, title, description, sort_order, status, updated_at';
 
 const TASK_COLS =
-	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, tag, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
+	'id, module_id, title, description, acceptance_note, resolution_note, external_ref, source, tag, priority, estimated_minutes, actual_minutes, status, due_date, completed_at, sort_order, created_at, updated_at';
 
 function getClient(client?: SupabaseClient<Database>): SupabaseClient<Database> {
 	return client || getSupabaseClient();
@@ -676,7 +678,8 @@ export async function createGoalTask(
 	sortOrder: number,
 	customClient?: SupabaseClient<Database>,
 	description?: string | null,
-	tag: GoalTaskTag = 'feature'
+	tag: GoalTaskTag = 'feature',
+	priority: GoalTaskPriority = 'medium'
 ): Promise<GoalTask> {
 	const supabase = getClient(customClient);
 	const { data, error } = await supabase
@@ -688,7 +691,8 @@ export async function createGoalTask(
 			estimated_minutes: estimatedMinutes,
 			sort_order: sortOrder,
 			status: 'todo',
-			tag
+			tag,
+			priority
 		})
 		.select(TASK_COLS)
 		.single();
@@ -930,6 +934,14 @@ export async function fetchGoalTasksPage(
 	});
 }
 
+export async function fetchGoalTasksSummary(
+	filters: GoalTasksFilter = {},
+	goals: { id: number; title: string; project_key: string | null }[],
+	customClient?: SupabaseClient<Database>
+): Promise<GoalTasksSummary> {
+	return queryGoalTasksSummary(getClient(customClient), filters, goals);
+}
+
 export async function fetchGoalFilterOptions(
 	customClient?: SupabaseClient<Database>
 ): Promise<GoalFilterOptions> {
@@ -966,6 +978,7 @@ export interface UpdateGoalTaskDirectPatch {
 	acceptance_note?: string | null;
 	status?: GoalTaskStatus;
 	tag?: GoalTaskTag;
+	priority?: GoalTaskPriority;
 	estimated_minutes?: number;
 	actual_minutes?: number | null;
 	due_date?: string | null;
@@ -1003,6 +1016,7 @@ export interface CreateGoalTaskDirectInput {
 	due_date?: string | null;
 	status?: GoalTaskStatus;
 	tag?: GoalTaskTag;
+	priority?: GoalTaskPriority;
 }
 
 export async function createGoalTaskDirect(
@@ -1032,6 +1046,7 @@ export async function createGoalTaskDirect(
 			due_date: input.due_date ?? null,
 			status: input.status ?? 'todo',
 			tag: input.tag ?? 'feature',
+			priority: input.priority ?? 'medium',
 			source: 'web',
 			sort_order: nextSortOrder
 		})

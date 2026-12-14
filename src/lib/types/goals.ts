@@ -23,6 +23,14 @@ export const GOAL_TASK_TAGS: readonly GoalTaskTag[] = [
 	'design',
 	'research'
 ];
+export type GoalTaskPriority = 'urgent' | 'high' | 'medium' | 'low' | 'none';
+export const GOAL_TASK_PRIORITIES: readonly GoalTaskPriority[] = [
+	'urgent',
+	'high',
+	'medium',
+	'low',
+	'none'
+];
 export type GoalTaskSource = 'web' | 'api';
 export type DodCompletedBy = 'human' | 'agent';
 export type GoalApiTokenScope = 'read' | 'read_write';
@@ -97,6 +105,7 @@ export interface GoalTask {
 	external_ref?: string | null;
 	source?: GoalTaskSource;
 	tag?: GoalTaskTag;
+	priority?: GoalTaskPriority;
 	estimated_minutes: number;
 	actual_minutes: number | null;
 	status: GoalTaskStatus;
@@ -186,6 +195,7 @@ export interface GoalTasksFilter {
 	moduleIds?: number[];
 	statuses?: GoalTaskStatus[];
 	tags?: GoalTaskTag[];
+	priorities?: GoalTaskPriority[];
 	source?: GoalTaskSource | null;
 	dueBefore?: string | null;
 	dueAfter?: string | null;
@@ -195,4 +205,28 @@ export interface GoalTasksPage {
 	items: GoalTaskWithContext[];
 	nextCursor: string | null;
 	hasMore: boolean;
+}
+
+export interface GoalTasksDomainSummary {
+	goalId: number;
+	title: string;
+	projectKey: string | null;
+	count: number;
+}
+
+export interface GoalTasksStatusSummary {
+	status: GoalTaskStatus;
+	count: number;
+}
+
+export interface GoalTasksTagSummary {
+	tag: GoalTaskTag;
+	count: number;
+}
+
+export interface GoalTasksSummary {
+	total: number;
+	byDomain: GoalTasksDomainSummary[];
+	byStatus: GoalTasksStatusSummary[];
+	byTag: GoalTasksTagSummary[];
 }

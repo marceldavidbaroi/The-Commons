@@ -1,5 +1,10 @@
 <script lang="ts">
-	import { GOAL_TASK_TAGS, type GoalTaskTag } from '$lib/types/goals';
+	import {
+		GOAL_TASK_PRIORITIES,
+		GOAL_TASK_TAGS,
+		type GoalTaskPriority,
+		type GoalTaskTag
+	} from '$lib/types/goals';
 	import MarkdownEditor from '$lib/components/ui/MarkdownEditor.svelte';
 	import type {
 		CreateGoalTaskDirectInput,
@@ -33,6 +38,7 @@
 	let selectedModuleId = $state<number | null>(null);
 	let title = $state('');
 	let tag = $state<GoalTaskTag>('feature');
+	let priority = $state<GoalTaskPriority>('medium');
 	let estimatedMinutes = $state(60);
 	let dueDate = $state('');
 	let description = $state('');
@@ -77,6 +83,7 @@
 		selectedModuleId = null;
 		title = '';
 		tag = 'feature';
+		priority = 'medium';
 		estimatedMinutes = 60;
 		dueDate = '';
 		description = '';
@@ -90,6 +97,7 @@
 			module_id: effectiveModuleId,
 			title: trimmed,
 			tag,
+			priority,
 			estimated_minutes: estimatedMinutes,
 			due_date: dueDate || null,
 			description: description.trim() || null
@@ -194,12 +202,21 @@
 					/>
 				</div>
 
-				<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;">
+				<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;">
 					<div>
 						<label for="new-task-tag" class="goals-field-label">Tag</label>
 						<select id="new-task-tag" class="goals-select" bind:value={tag}>
 							{#each GOAL_TASK_TAGS as tg}
 								<option value={tg}>{tg}</option>
+							{/each}
+						</select>
+					</div>
+
+					<div>
+						<label for="new-task-priority" class="goals-field-label">Priority</label>
+						<select id="new-task-priority" class="goals-select" bind:value={priority}>
+							{#each GOAL_TASK_PRIORITIES as pr}
+								<option value={pr}>{pr}</option>
 							{/each}
 						</select>
 					</div>

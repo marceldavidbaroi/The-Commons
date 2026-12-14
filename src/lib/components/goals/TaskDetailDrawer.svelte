@@ -2,12 +2,14 @@
 	import { fade, fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import {
+		GOAL_TASK_PRIORITIES,
 		GOAL_TASK_TAGS,
 		type GoalTask,
+		type GoalTaskPriority,
 		type GoalTaskStatus,
 		type GoalTaskTag
 	} from '$lib/types/goals';
-	import { buildTaskAiPrompt } from '$lib/utils/goal-prompts';
+	import { buildTaskAiPrompt, buildTaskCommonsPrompt } from '$lib/utils/goal-prompts';
 	import MarkdownEditor from '$lib/components/ui/MarkdownEditor.svelte';
 	import MarkdownView from '$lib/components/ui/MarkdownView.svelte';
 
@@ -23,6 +25,7 @@
 
 	let { open, task, goalId, projectKey = null, onClose, onSave, onDelete }: Props = $props();
 	let copied = $state(false);
+	let copiedId = $state(false);
 	let deleting = $state(false);
 	let saving = $state(false);
 
@@ -32,6 +35,15 @@
 		if (e.key === 'Escape' && open) {
 			onClose();
 		}
+	}
+
+	async function handleCopyId() {
+		if (!task) return;
+		await navigator.clipboard.writeText(buildTaskCommonsPrompt(task.id));
+		copiedId = true;
+		setTimeout(() => {
+			copiedId = false;
+		}, 2000);
 	}
 
 	async function handleCopyPrompt() {
@@ -92,6 +104,15 @@
 				<h2 class="goals-drawer-title">{task.title || 'Untitled Task'}</h2>
 			</div>
 			<div style="display: flex; align-items: center; gap: 8px;">
+				<button
+					type="button"
+					onclick={handleCopyId}
+					class="goals-btn-secondary goals-btn-sm"
+					title={`Copy .commons prompt for Task #${task.id}`}
+					aria-label={`Copy .commons prompt for Task #${task.id}`}
+				>
+					{copiedId ? 'Copied!' : 'Copy ID'}
+				</button>
 				<button type="button" onclick={handleCopyPrompt} class="goals-btn-secondary goals-btn-sm">
 					{copied ? 'Copied!' : 'Copy AI Prompt'}
 				</button>
@@ -152,6 +173,22 @@
 					>
 						{#each GOAL_TASK_TAGS as tg}
 							<option value={tg}>{tg}</option>
+						{/each}
+					</select>
+				</div>
+
+				<div>
+					<label for="task-detail-priority" class="goals-field-label">Priority</label>
+					<select
+						id="task-detail-priority"
+						value={task.priority ?? 'medium'}
+						onchange={(e) => {
+							if (task) task.priority = e.currentTarget.value as GoalTaskPriority;
+						}}
+						class="goals-select-auto goals-pill-select goals-pill-select--priority-{task.priority ?? 'medium'}"
+					>
+						{#each GOAL_TASK_PRIORITIES as pr}
+							<option value={pr}>{pr}</option>
 						{/each}
 					</select>
 				</div>

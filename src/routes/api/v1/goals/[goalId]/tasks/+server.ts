@@ -6,11 +6,12 @@ import {
 	parseJsonBody,
 	parsePositiveIntId,
 	TASK_COLS,
+	VALID_TASK_PRIORITIES,
 	VALID_TASK_TAGS,
 	verifyGoalScope
 } from '$lib/server/goal-api-auth';
 import { handleListGoalTasksRequest } from '$lib/server/goal-tasks-api';
-import type { GoalTaskTag } from '$lib/types/goals';
+import type { GoalTaskPriority, GoalTaskTag } from '$lib/types/goals';
 
 export const GET: RequestHandler = async ({ params, request, url }) => {
 	const authResult = await authenticateGoalToken(request, 'read');
@@ -96,6 +97,11 @@ export const POST: RequestHandler = async ({ params, request }) => {
 		return apiError(400, 'invalid_tag', 'Invalid task tag');
 	}
 
+	const priority = (body.priority as GoalTaskPriority | undefined) ?? 'medium';
+	if (!VALID_TASK_PRIORITIES.includes(priority)) {
+		return apiError(400, 'invalid_priority', 'Invalid task priority');
+	}
+
 	const { supabase } = authResult;
 	const { data: mod, error: modErr } = await supabase
 		.from('goal_modules')
@@ -134,6 +140,7 @@ export const POST: RequestHandler = async ({ params, request }) => {
 			due_date: (body.due_date as string | null | undefined) ?? null,
 			status,
 			tag,
+			priority,
 			source: 'api',
 			sort_order: nextSortOrder
 		})

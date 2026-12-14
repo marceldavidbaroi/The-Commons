@@ -866,6 +866,7 @@ export type Database = {
           external_ref: string | null
           id: number
           module_id: number
+          priority: string
           resolution_note: string | null
           sort_order: number
           source: string
@@ -886,6 +887,7 @@ export type Database = {
           external_ref?: string | null
           id?: never
           module_id: number
+          priority?: string
           resolution_note?: string | null
           sort_order?: number
           source?: string
@@ -905,6 +907,7 @@ export type Database = {
           external_ref?: string | null
           id?: never
           module_id?: number
+          priority?: string
           resolution_note?: string | null
           sort_order?: number
           source?: string
@@ -1857,6 +1860,7 @@ export type Database = {
           module_id: number | null
           module_status: string | null
           module_title: string | null
+          priority: string | null
           resolution_note: string | null
           sort_order: number | null
           source: string | null

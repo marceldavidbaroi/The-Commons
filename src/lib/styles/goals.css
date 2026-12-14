@@ -806,6 +806,36 @@
 	color: #ca8a04;
 }
 
+.goals-pill-select--priority-urgent {
+	background: rgba(220, 38, 38, 0.16);
+	border-color: rgba(220, 38, 38, 0.45);
+	color: #dc2626;
+}
+
+.goals-pill-select--priority-high {
+	background: rgba(249, 115, 22, 0.15);
+	border-color: rgba(249, 115, 22, 0.42);
+	color: #ea580c;
+}
+
+.goals-pill-select--priority-medium {
+	background: rgba(245, 158, 11, 0.14);
+	border-color: rgba(245, 158, 11, 0.4);
+	color: #d97706;
+}
+
+.goals-pill-select--priority-low {
+	background: rgba(59, 130, 246, 0.14);
+	border-color: rgba(59, 130, 246, 0.38);
+	color: #2563eb;
+}
+
+.goals-pill-select--priority-none {
+	background: rgba(100, 116, 139, 0.12);
+	border-color: rgba(100, 116, 139, 0.35);
+	color: var(--text-muted);
+}
+
 /* Modals (solid/alpha overlay, no blur) */
 .goals-modal-backdrop {
 	position: fixed;

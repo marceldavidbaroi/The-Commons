@@ -4,21 +4,28 @@
 	import { page } from '$app/stores';
 	import { goalsStore } from '$lib/state/goals.svelte';
 	import {
+		GOAL_TASK_PRIORITIES,
 		GOAL_TASK_TAGS,
 		type GoalTask,
+		type GoalTaskPriority,
 		type GoalTaskSource,
 		type GoalTaskStatus,
 		type GoalTaskTag,
 		type GoalTasksFilter,
 		type GoalTasksSort,
+		type GoalTasksSummary,
 		type GoalTaskWithContext
 	} from '$lib/types/goals';
 	import LoadMoreButton from '$lib/components/tasks/table/LoadMoreButton.svelte';
 	import EmptyState from '$lib/components/tasks/table/EmptyState.svelte';
 	import TaskDetailDrawer from '$lib/components/goals/TaskDetailDrawer.svelte';
+	import GoalTasksSummaryDrawer from '$lib/components/goals/GoalTasksSummaryDrawer.svelte';
 	import CreateGoalTaskDialog from '$lib/components/goals/CreateGoalTaskDialog.svelte';
-	import { buildTaskAiPrompt } from '$lib/utils/goal-prompts';
-	import type { CreateGoalTaskDirectInput } from '$lib/services/goals-service';
+	import { buildTaskAiPrompt, buildTaskCommonsPrompt } from '$lib/utils/goal-prompts';
+	import {
+		fetchGoalTasksSummary,
+		type CreateGoalTaskDirectInput
+	} from '$lib/services/goals-service';
 
 	const ALL_STATUSES: GoalTaskStatus[] = ['todo', 'in_progress', 'done', 'cut'];
 
@@ -31,6 +38,12 @@
 	let activeTask = $state<GoalTaskWithContext | null>(null);
 	let drawerTaskDraft = $state<GoalTask | null>(null);
 	let copiedTaskId = $state<number | null>(null);
+	let copiedIdTaskId = $state<number | null>(null);
+
+	let summaryOpen = $state(false);
+	let summaryLoading = $state(false);
+	let summaryError = $state<string | null>(null);
+	let summaryData = $state<GoalTasksSummary | null>(null);
 
 	const taskList = $derived(goalsStore.allGoalTasks);
 	const filters = $derived(taskList.filters);
@@ -46,6 +59,9 @@
 	);
 	const selectedTag = $derived(
 		filters.tags && filters.tags.length === 1 ? filters.tags[0] : ''
+	);
+	const selectedPriority = $derived(
+		filters.priorities && filters.priorities.length === 1 ? filters.priorities[0] : ''
 	);
 	const selectedStatuses = $derived<GoalTaskStatus[]>(filters.statuses ?? ['todo', 'in_progress']);
 
@@ -72,6 +88,7 @@
 			Boolean(filters.milestoneIds?.length) ||
 			Boolean(filters.moduleIds?.length) ||
 			Boolean(filters.tags?.length) ||
+			Boolean(filters.priorities?.length) ||
 			Boolean(filters.source) ||
 			selectedStatuses.length !== 2 ||
 			!selectedStatuses.includes('todo') ||
@@ -79,6 +96,28 @@
 	);
 
 	const showGoalBadge = $derived(!selectedGoalId);
+
+	const summaryFilterLabels = $derived.by(() => {
+		const labels: string[] = [];
+		if (filters.q?.trim()) labels.push(`Search: "${filters.q.trim()}"`);
+		if (selectedGoalId) {
+			const g = taskList.filterOptions.goals.find((x) => x.id === selectedGoalId);
+			if (g) labels.push(`Goal: ${g.title}`);
+		}
+		if (selectedMilestoneId) {
+			const m = taskList.filterOptions.milestones.find((x) => x.id === selectedMilestoneId);
+			if (m) labels.push(`Milestone: ${m.title}`);
+		}
+		if (selectedModuleId) {
+			const mod = taskList.filterOptions.modules.find((x) => x.id === selectedModuleId);
+			if (mod) labels.push(`Module: ${mod.title}`);
+		}
+		if (selectedTag) labels.push(`Tag: ${selectedTag}`);
+		if (selectedPriority) labels.push(`Priority: ${selectedPriority}`);
+		if (filters.source) labels.push(`Source: ${filters.source.toUpperCase()}`);
+		labels.push(`Status: ${selectedStatuses.map(formatStatusLabel).join(', ')}`);
+		return labels;
+	});
 
 	const VALID_SORTS: GoalTasksSort[] = ['newest', 'due_date', 'updated'];
 	const DEFAULT_STATUSES: GoalTaskStatus[] = ['todo', 'in_progress'];
@@ -108,6 +147,12 @@
 		const validTag =
 			rawTag && GOAL_TASK_TAGS.includes(rawTag as GoalTaskTag) ? (rawTag as GoalTaskTag) : null;
 
+		const rawPriority = sp.get('priority');
+		const validPriority =
+			rawPriority && GOAL_TASK_PRIORITIES.includes(rawPriority as GoalTaskPriority)
+				? (rawPriority as GoalTaskPriority)
+				: null;
+
 		const rawSource = sp.get('source');
 		const validSource: GoalTaskSource | null =
 			rawSource === 'web' || rawSource === 'api' ? rawSource : null;
@@ -125,6 +170,7 @@
 				...(moduleId ? { moduleIds: [moduleId] } : {}),
 				statuses: parsedStatuses.length > 0 ? parsedStatuses : [...DEFAULT_STATUSES],
 				...(validTag ? { tags: [validTag] } : {}),
+				...(validPriority ? { priorities: [validPriority] } : {}),
 				...(validSource ? { source: validSource } : {})
 			}
 		};
@@ -151,6 +197,7 @@
 		}
 
 		if (f.tags?.length === 1) sp.set('tag', f.tags[0]);
+		if (f.priorities?.length === 1) sp.set('priority', f.priorities[0]);
 		if (f.source) sp.set('source', f.source);
 
 		const qs = sp.toString();
@@ -229,6 +276,13 @@
 		syncFiltersToUrl();
 	}
 
+	function handlePriorityChange(raw: string) {
+		goalsStore.setGoalTasksFilters({
+			priorities: raw ? [raw as GoalTaskPriority] : undefined
+		});
+		syncFiltersToUrl();
+	}
+
 	function handleSourceChange(raw: string) {
 		goalsStore.setGoalTasksFilters({
 			source: raw ? (raw as GoalTaskSource) : null
@@ -263,6 +317,18 @@
 		}
 	}
 
+	async function handleQuickPriorityChange(
+		task: GoalTaskWithContext,
+		nextPriority: GoalTaskPriority
+	) {
+		try {
+			errorMsg = null;
+			await goalsStore.updateGoalTaskInList(task.id, { priority: nextPriority });
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Failed to update task priority';
+		}
+	}
+
 	async function handleDrawerSave(updatedDraft: GoalTask) {
 		try {
 			errorMsg = null;
@@ -270,6 +336,7 @@
 				title: updatedDraft.title.trim() || 'Untitled Task',
 				status: updatedDraft.status,
 				tag: updatedDraft.tag,
+				priority: updatedDraft.priority,
 				estimated_minutes: updatedDraft.estimated_minutes,
 				actual_minutes: updatedDraft.actual_minutes,
 				due_date: updatedDraft.due_date,
@@ -292,6 +359,42 @@
 		}
 	}
 
+	async function loadSummary() {
+		summaryLoading = true;
+		summaryError = null;
+		try {
+			await goalsStore.loadAllGoalTasksOptions();
+			summaryData = await fetchGoalTasksSummary(filters, taskList.filterOptions.goals);
+		} catch (err) {
+			summaryError = err instanceof Error ? err.message : 'Failed to load task summary';
+		} finally {
+			summaryLoading = false;
+		}
+	}
+
+	function openSummaryDrawer() {
+		summaryOpen = true;
+		void loadSummary();
+	}
+
+	function handleSelectGoalFromSummary(goalId: number) {
+		handleGoalChange(String(goalId));
+		void loadSummary();
+	}
+
+	async function handleReload() {
+		if (taskList.loading) return;
+		errorMsg = null;
+		try {
+			await Promise.all([
+				goalsStore.loadAllGoalTasksOptions(true),
+				goalsStore.loadAllGoalTasks(true)
+			]);
+		} catch (err) {
+			errorMsg = err instanceof Error ? err.message : 'Failed to reload goal tasks';
+		}
+	}
+
 	async function handleCreateTask(input: CreateGoalTaskDirectInput) {
 		creating = true;
 		errorMsg = null;
@@ -307,6 +410,14 @@
 
 	function formatStatusLabel(st: GoalTaskStatus): string {
 		return st.replace('_', ' ');
+	}
+
+	async function handleCopyTaskId(taskId: number) {
+		await navigator.clipboard.writeText(buildTaskCommonsPrompt(taskId));
+		copiedIdTaskId = taskId;
+		setTimeout(() => {
+			if (copiedIdTaskId === taskId) copiedIdTaskId = null;
+		}, 2000);
 	}
 
 	async function handleCopyTaskPrompt(task: GoalTaskWithContext) {
@@ -348,6 +459,25 @@
 		</div>
 
 		<div class="tasks-header-actions">
+			<button
+				type="button"
+				onclick={openSummaryDrawer}
+				class="tasks-btn tasks-btn-ghost"
+				style="border: 1px solid var(--border-subtle);"
+				title="View filtered task summary"
+			>
+				Summary
+			</button>
+			<button
+				type="button"
+				onclick={handleReload}
+				disabled={taskList.loading}
+				class="tasks-btn tasks-btn-ghost"
+				style="border: 1px solid var(--border-subtle);"
+				title="Reload task list"
+			>
+				{taskList.loading ? 'Reloading...' : 'Reload'}
+			</button>
 			<button
 				type="button"
 				onclick={() => (createOpen = true)}
@@ -464,6 +594,19 @@
 		</select>
 
 		<select
+			aria-label="Filter by priority"
+			value={selectedPriority}
+			onchange={(e) => handlePriorityChange(e.currentTarget.value)}
+			class="tasks-input"
+			style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.8125rem;"
+		>
+			<option value="">All Priorities</option>
+			{#each GOAL_TASK_PRIORITIES as pr}
+				<option value={pr}>{pr}</option>
+			{/each}
+		</select>
+
+		<select
 			aria-label="Filter by source"
 			value={filters.source ?? ''}
 			onchange={(e) => handleSourceChange(e.currentTarget.value)}
@@ -532,12 +675,27 @@
 							{task.tag ?? 'feature'}
 						</span>
 
+						<select
+							aria-label={`Priority for ${task.title}`}
+							value={task.priority ?? 'medium'}
+							onchange={(e) =>
+								handleQuickPriorityChange(task, e.currentTarget.value as GoalTaskPriority)}
+							class="goals-select-auto goals-pill-select goals-pill-select--priority-{task.priority ?? 'medium'}"
+							style="flex-shrink: 0; padding: 2px 6px; font-size: 0.72rem; line-height: 1.25; height: 22px; border-radius: 4px;"
+						>
+							{#each GOAL_TASK_PRIORITIES as pr}
+								<option value={pr}>{pr}</option>
+							{/each}
+						</select>
+
 						<button
 							type="button"
 							onclick={() => openTaskDrawer(task)}
 							style="background: none; border: none; padding: 0; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text-primary); font-size: inherit; flex: 1; min-width: 0;"
 						>
-							{task.title}
+							<span
+								style="color: var(--text-muted); font-family: var(--font-mono, monospace); font-size: 0.85em; font-weight: 400; margin-right: 0.35rem;"
+							>#{task.id}</span>{task.title}
 						</button>
 
 						<div
@@ -551,6 +709,16 @@
 								</span>
 							{/if}
 							<span>{task.estimated_minutes}m{task.due_date ? ` · ${task.due_date}` : ''}</span>
+							<button
+								type="button"
+								onclick={() => handleCopyTaskId(task.id)}
+								class="tasks-btn tasks-btn-ghost"
+								style="padding: 2px 6px; font-size: 0.72rem; line-height: 1.25; height: 22px; border: 1px solid var(--border-subtle);"
+								title={`Copy .commons prompt for Task #${task.id}`}
+								aria-label={`Copy .commons prompt for Task #${task.id}`}
+							>
+								{copiedIdTaskId === task.id ? 'Copied!' : 'Copy ID'}
+							</button>
 							<button
 								type="button"
 								onclick={() => handleCopyTaskPrompt(task)}
@@ -626,4 +794,15 @@
 	onClose={closeTaskDrawer}
 	onSave={handleDrawerSave}
 	onDelete={handleDrawerDelete}
+/>
+
+<GoalTasksSummaryDrawer
+	open={summaryOpen}
+	loading={summaryLoading}
+	error={summaryError}
+	summary={summaryData}
+	{filters}
+	filterLabels={summaryFilterLabels}
+	onClose={() => (summaryOpen = false)}
+	onSelectGoal={handleSelectGoalFromSummary}
 />

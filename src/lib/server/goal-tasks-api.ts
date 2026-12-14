@@ -4,6 +4,7 @@ import {
 	apiError,
 	apiJson,
 	type GoalApiAuthContext,
+	VALID_TASK_PRIORITIES,
 	VALID_TASK_STATUSES,
 	VALID_TASK_TAGS,
 	verifyGoalScope
@@ -15,6 +16,7 @@ import {
 	queryGoalTasksPage
 } from '$lib/services/goal-tasks-query';
 import type {
+	GoalTaskPriority,
 	GoalTaskSource,
 	GoalTaskStatus,
 	GoalTaskTag,
@@ -141,6 +143,14 @@ export async function handleListGoalTasksRequest(options: {
 	);
 	if (!parsedTags.ok) return parsedTags.response;
 
+	const parsedPriorities = parseCsvEnum<GoalTaskPriority>(
+		sp.get('priority'),
+		VALID_TASK_PRIORITIES,
+		'invalid_priority',
+		'priority'
+	);
+	if (!parsedPriorities.ok) return parsedPriorities.response;
+
 	const rawSource = sp.get('source');
 	let source: GoalTaskSource | null = null;
 	if (rawSource !== null && rawSource.trim() !== '') {
@@ -167,6 +177,7 @@ export async function handleListGoalTasksRequest(options: {
 		moduleIds: parsedModules.ids,
 		statuses: parsedStatuses.values,
 		tags: parsedTags.values,
+		priorities: parsedPriorities.values,
 		source,
 		dueBefore: dueBefore || null,
 		dueAfter: dueAfter || null

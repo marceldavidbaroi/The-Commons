@@ -6,11 +6,12 @@ import {
 	parseJsonBody,
 	parsePositiveIntId,
 	TASK_COLS,
+	VALID_TASK_PRIORITIES,
 	VALID_TASK_STATUSES,
 	VALID_TASK_TAGS,
 	verifyGoalScope
 } from '$lib/server/goal-api-auth';
-import type { GoalTaskStatus, GoalTaskTag } from '$lib/types/goals';
+import type { GoalTaskPriority, GoalTaskStatus, GoalTaskTag } from '$lib/types/goals';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database.types';
 
@@ -166,6 +167,16 @@ export const PATCH: RequestHandler = async ({ params, request }) => {
 			return apiError(400, 'invalid_tag', 'Invalid task tag');
 		}
 		updates.tag = body.tag;
+	}
+
+	if ('priority' in body) {
+		if (
+			typeof body.priority !== 'string' ||
+			!VALID_TASK_PRIORITIES.includes(body.priority as GoalTaskPriority)
+		) {
+			return apiError(400, 'invalid_priority', 'Invalid task priority');
+		}
+		updates.priority = body.priority;
 	}
 
 	if ('status' in body) {

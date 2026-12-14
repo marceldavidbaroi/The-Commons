@@ -1,9 +1,11 @@
 <script lang="ts">
 	import {
+		GOAL_TASK_PRIORITIES,
 		GOAL_TASK_TAGS,
 		type GoalModuleStatus,
 		type GoalModuleWithTasks,
 		type GoalTask,
+		type GoalTaskPriority,
 		type GoalTaskStatus,
 		type GoalTaskTag
 	} from '$lib/types/goals';
@@ -28,7 +30,8 @@
 			title: string,
 			estimatedMinutes: number,
 			description?: string | null,
-			tag?: GoalTaskTag
+			tag?: GoalTaskTag,
+			priority?: GoalTaskPriority
 		) => Promise<void>;
 		onLoadMoreTasks: (moduleId: number) => Promise<void>;
 	}
@@ -51,6 +54,7 @@
 
 	let newTaskTitle = $state('');
 	let newTaskTag = $state<GoalTaskTag>('feature');
+	let newTaskPriority = $state<GoalTaskPriority>('medium');
 	let newTaskDescription = $state('');
 	let showNewTaskDescription = $state(false);
 	let newTaskMinutes = $state(60);
@@ -90,9 +94,10 @@
 		try {
 			const mins = Math.min(240, Math.max(15, Number(newTaskMinutes) || 60));
 			const desc = newTaskDescription.trim() || null;
-			await onAddTask(module.id, trimmed, mins, desc, newTaskTag);
+			await onAddTask(module.id, trimmed, mins, desc, newTaskTag, newTaskPriority);
 			newTaskTitle = '';
 			newTaskTag = 'feature';
+			newTaskPriority = 'medium';
 			newTaskDescription = '';
 			showNewTaskDescription = false;
 			newTaskMinutes = 60;
@@ -279,6 +284,18 @@
 							{/each}
 						</select>
 
+						<select
+							value={task.priority ?? 'medium'}
+							onchange={(e) => (task.priority = e.currentTarget.value as GoalTaskPriority)}
+							aria-label="Task priority"
+							class="goals-select-auto goals-pill-select goals-pill-select--priority-{task.priority ?? 'medium'}"
+							style="padding: 3px 6px; font-size: 0.75rem;"
+						>
+							{#each GOAL_TASK_PRIORITIES as pr}
+								<option value={pr}>{pr}</option>
+							{/each}
+						</select>
+
 						<input
 							type="text"
 							bind:value={task.title}
@@ -341,6 +358,16 @@
 			>
 				{#each GOAL_TASK_TAGS as tg}
 					<option value={tg}>{tg}</option>
+				{/each}
+			</select>
+			<select
+				bind:value={newTaskPriority}
+				aria-label="New task priority"
+				class="goals-select-auto goals-pill-select goals-pill-select--priority-{newTaskPriority}"
+				style="padding: 5px 8px; font-size: 0.75rem;"
+			>
+				{#each GOAL_TASK_PRIORITIES as pr}
+					<option value={pr}>{pr}</option>
 				{/each}
 			</select>
 			<input

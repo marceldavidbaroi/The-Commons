@@ -73,7 +73,7 @@ export function buildSetupPrompt(params: {
      - Create / update / delete milestone (main feature): \`POST $THE_COMMONS_API_URL/goals/${goalId}/milestones\`, \`PATCH\` / \`DELETE $THE_COMMONS_API_URL/milestones/{milestoneId}\`
      - Create / update / delete module (core section): \`POST $THE_COMMONS_API_URL/goals/${goalId}/modules\`, \`PATCH\` / \`DELETE $THE_COMMONS_API_URL/modules/{moduleId}\`
      - Create / update / mark done / delete Definition of Done: \`POST $THE_COMMONS_API_URL/goals/${goalId}/dod\`, \`PATCH\` / \`DELETE $THE_COMMONS_API_URL/dod/{dodId}\` (mark \`is_done: true\` when related tasks are done)
-     - Create task: \`POST $THE_COMMONS_API_URL/goals/${goalId}/tasks\` with \`{ "module_id": <int>, "title": "...", "tag": "feature|bug|test|refactor|perf|docs|chore|design|research", "description": "...", "acceptance_note": "...", "estimated_minutes": 60 }\` (\`tag\` defaults to \`"feature"\`; can also be updated via \`PATCH /tasks/{taskId}\`)
+     - Create task: \`POST $THE_COMMONS_API_URL/goals/${goalId}/tasks\` with \`{ "module_id": <int>, "title": "...", "tag": "feature|bug|test|refactor|perf|docs|chore|design|research", "priority": "urgent|high|medium|low|none", "description": "...", "acceptance_note": "...", "estimated_minutes": 60 }\` (\`tag\` defaults to \`"feature"\`, \`priority\` defaults to \`"medium"\`; both can also be updated via \`PATCH /tasks/{taskId}\`)
      - Claim task before coding: \`PATCH $THE_COMMONS_API_URL/tasks/{taskId}\` with \`{ "status": "in_progress" }\`
      - Complete task after tests/typecheck pass: \`PATCH $THE_COMMONS_API_URL/tasks/{taskId}\` with \`{ "status": "done", "actual_minutes": <int>, "resolution_note": "<plain-English summary of what changed and checks passed>", "external_ref": "<commit/branch>" }\`
      - Drop task (soft-cut only): \`DELETE $THE_COMMONS_API_URL/tasks/{taskId}\`
@@ -359,7 +359,7 @@ else {
 }
 
 export function buildTaskAiPrompt(params: {
-	task: Pick<GoalTask, 'id' | 'title' | 'tag' | 'description' | 'acceptance_note'>;
+	task: Pick<GoalTask, 'id' | 'title' | 'tag' | 'priority' | 'description' | 'acceptance_note'>;
 	goalId: number;
 	projectKey?: string | null;
 	goalTitle?: string | null;
@@ -369,6 +369,7 @@ export function buildTaskAiPrompt(params: {
 	const { task, goalId } = params;
 	const projectKey = params.projectKey?.trim() || '(unset)';
 	const tag = task.tag ?? 'feature';
+	const priority = task.priority ?? 'medium';
 	const description = task.description?.trim() || '(none)';
 	const acceptance = task.acceptance_note?.trim() || '(none)';
 	const contextParts = [
@@ -380,10 +381,15 @@ export function buildTaskAiPrompt(params: {
 
 	return `Resolve Task #${task.id} (Goal #${goalId}, project: ${projectKey}):
 - Title: ${task.title}
-- Tag: ${tag}${contextLine}
+- Tag: ${tag}
+- Priority: ${priority}${contextLine}
 - Description: ${description}
 - Acceptance: ${acceptance}
 
 Implement the changes and verify with the project's local typecheck and tests.
 When verified, run \`pnpm commons done ${task.id} --minutes <int> --note "<GFM summary>" --ref "<commit/branch>"\` (or \`node scripts/commons-sync.mjs done ...\`). If blocked or checks fail, report the blocker.`;
+}
+
+export function buildTaskCommonsPrompt(taskId: number): string {
+	return `Check the .commons folder in this project for Task #${taskId}, fix or implement it, and mark it done when done.`;
 }
