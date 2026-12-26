@@ -30,12 +30,23 @@ export function formatDisplayDate(iso: string): string {
 	});
 }
 
+export function formatShortDate(iso: string): string {
+	const { year, month, day } = parseIsoDate(iso);
+	const d = new Date(Date.UTC(year, month - 1, day));
+	return d.toLocaleDateString('en-US', {
+		month: 'short',
+		day: 'numeric',
+		timeZone: 'UTC'
+	});
+}
+
 export function getBibleSearchUrl(citation: string): string {
 	return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(citation)}&version=RSVCE`;
 }
 
-export function renderLiturgicalMarkdown(md: string): string {
-	return marked.parse(md, { async: false }) as string;
+export function renderLiturgicalMarkdown(md: string, options?: { stripLeadingH1?: boolean }): string {
+	const source = options?.stripLeadingH1 ? md.replace(/^\s*#\s+[^\r\n]+(?:\r?\n)+/, '') : md;
+	return marked.parse(source, { async: false }) as string;
 }
 
 const BIBLE_BOOK_BN: Record<string, string> = {

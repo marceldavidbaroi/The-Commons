@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database.types';
 import {
+	GOAL_TASK_PRIORITIES,
 	GOAL_TASK_TAGS,
 	type GoalModuleStatus,
 	type GoalStatus,
@@ -12,6 +13,7 @@ import {
 	type GoalTasksDomainSummary,
 	type GoalTasksFilter,
 	type GoalTasksPage,
+	type GoalTasksPrioritySummary,
 	type GoalTasksSort,
 	type GoalTasksStatusSummary,
 	type GoalTasksSummary,
@@ -292,8 +294,10 @@ export async function queryGoalTasksSummary(
 	const activeStatuses =
 		filters.statuses && filters.statuses.length > 0 ? filters.statuses : DEFAULT_NON_CUT_STATUSES;
 	const candidateTags = filters.tags && filters.tags.length > 0 ? filters.tags : GOAL_TASK_TAGS;
+	const candidatePriorities =
+		filters.priorities && filters.priorities.length > 0 ? filters.priorities : GOAL_TASK_PRIORITIES;
 
-	const [total, domainCounts, statusCounts, tagCounts] = await Promise.all([
+	const [total, domainCounts, statusCounts, tagCounts, priorityCounts] = await Promise.all([
 		countGoalTasks(client, filters),
 		Promise.all(
 			candidateGoals.map(async (g): Promise<GoalTasksDomainSummary> => ({
@@ -314,6 +318,12 @@ export async function queryGoalTasksSummary(
 				tag: tg,
 				count: await countGoalTasks(client, { ...filters, tags: [tg] })
 			}))
+		),
+		Promise.all(
+			candidatePriorities.map(async (pr): Promise<GoalTasksPrioritySummary> => ({
+				priority: pr,
+				count: await countGoalTasks(client, { ...filters, priorities: [pr] })
+			}))
 		)
 	]);
 
@@ -321,6 +331,7 @@ export async function queryGoalTasksSummary(
 		total,
 		byDomain: domainCounts.filter((d) => d.count > 0).sort((a, b) => b.count - a.count),
 		byStatus: statusCounts,
-		byTag: tagCounts.filter((t) => t.count > 0).sort((a, b) => b.count - a.count)
+		byTag: tagCounts.filter((t) => t.count > 0).sort((a, b) => b.count - a.count),
+		byPriority: priorityCounts.filter((p) => p.count > 0)
 	};
 }

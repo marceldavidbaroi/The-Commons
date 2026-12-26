@@ -122,6 +122,31 @@
 				</div>
 
 				<div>
+					<div class="goals-field-label" style="margin-bottom: 8px;">By Priority</div>
+					{#if summary.byPriority.length === 0}
+						<p class="goals-muted">No prioritized tasks match the current filters.</p>
+					{:else}
+						<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+							{#each summary.byPriority as item (item.priority)}
+								<div
+									style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid var(--border-subtle); border-radius: 6px;"
+								>
+									<span
+										class="goals-pill-select goals-pill-select--priority-{item.priority}"
+										style="padding: 2px 7px; font-size: 0.72rem; border-radius: 4px;"
+									>
+										{item.priority}
+									</span>
+									<span style="font-weight: 600; font-size: 0.875rem; color: var(--text-primary);">
+										{item.count}
+									</span>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+
+				<div>
 					<div class="goals-field-label" style="margin-bottom: 8px;">By Tag</div>
 					{#if summary.byTag.length === 0}
 						<p class="goals-muted">No tagged tasks match the current filters.</p>

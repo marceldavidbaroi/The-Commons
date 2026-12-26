@@ -1,21 +1,86 @@
 <script lang="ts">
-	import { getLiturgicalDay, parseIsoDate } from '$lib/liturgical/engine';
+	import { browser } from '$app/environment';
+	import { goto } from '$app/navigation';
+	import { getLiturgicalDay, getLiturgicalYear, parseIsoDate } from '$lib/liturgical/engine';
 	import { FIXED_EVENTS } from '$lib/liturgical/data/fixed-events';
 	import { LECTIONARY } from '$lib/liturgical/data/lectionary';
+	import { LIBRARY_CATEGORIES, type LibraryCategoryId } from '$lib/liturgical/content';
 	import { getLocalTodayIso } from '$lib/liturgical/utils';
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 	import DayDetailDrawer from './components/DayDetailDrawer.svelte';
 	import LiturgicalMonthGrid from './components/LiturgicalMonthGrid.svelte';
-	import LiturgicalTreeView, { type TreeFilter } from './components/LiturgicalTreeView.svelte';
+	import ChurchYearView from './components/ChurchYearView.svelte';
+	import LiturgicalLibraryView from './components/LiturgicalLibraryView.svelte';
+
+	type ActiveTab = 'calendar' | 'church-year' | 'library';
 
 	const todayIso = getLocalTodayIso();
 	const todayParts = parseIsoDate(todayIso);
+	const initialParams = browser ? new URLSearchParams(window.location.search) : null;
 
-	let activeTab = $state<'calendar' | 'tree'>('calendar');
-	let viewYear = $state(todayParts.year);
-	let viewMonth = $state(todayParts.month);
-	let treeFilter = $state<TreeFilter>('all');
+	function parseInitialTab(): ActiveTab {
+		const raw = initialParams?.get('tab');
+		if (raw === 'church-year' || raw === 'library' || raw === 'calendar') return raw;
+		return 'calendar';
+	}
+
+	function parseInitialInt(key: string, fallback: number, min: number, max: number): number {
+		const raw = initialParams?.get(key);
+		if (!raw) return fallback;
+		const parsed = Number(raw);
+		return Number.isInteger(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
+	}
+
+	function parseInitialCategory(): LibraryCategoryId {
+		const raw = initialParams?.get('cat') as LibraryCategoryId | null;
+		if (raw && LIBRARY_CATEGORIES.some((c) => c.id === raw)) return raw;
+		return LIBRARY_CATEGORIES[0]?.id ?? 'basics';
+	}
+
+	let activeTab = $state<ActiveTab>(parseInitialTab());
+	let viewYear = $state(parseInitialInt('year', todayParts.year, 1583, 2999));
+	let viewMonth = $state(parseInitialInt('month', todayParts.month, 1, 12));
+	let liturgicalYear = $state(
+		parseInitialInt('lyear', getLiturgicalYear(todayIso), 1583, 2999)
+	);
+	let libraryCategory = $state<LibraryCategoryId>(parseInitialCategory());
+	let libraryEntrySlug = $state<string>(initialParams?.get('entry') ?? '');
+	let apostlesViewMode = $state<'chart' | 'list'>(
+		initialParams?.get('view') === 'chart' ? 'chart' : 'list'
+	);
 	let selectedDay = $state<LiturgicalDay | null>(null);
+
+	$effect(() => {
+		if (!browser) return;
+		const url = new URL(window.location.href);
+		const next = new URLSearchParams();
+		next.set('tab', activeTab);
+		if (activeTab === 'calendar') {
+			next.set('year', String(viewYear));
+			next.set('month', String(viewMonth));
+		} else if (activeTab === 'church-year') {
+			next.set('lyear', String(liturgicalYear));
+		} else {
+			next.set('cat', libraryCategory);
+			if (libraryEntrySlug) next.set('entry', libraryEntrySlug);
+			if (libraryCategory === 'apostles') next.set('view', apostlesViewMode);
+		}
+		const nextSearch = `?${next.toString()}`;
+		if (url.search !== nextSearch) {
+			void goto(`${url.pathname}${nextSearch}`, {
+				replaceState: true,
+				noScroll: true,
+				keepFocus: true
+			});
+		}
+	});
+
+	function selectLibraryCategory(catId: LibraryCategoryId) {
+		if (libraryCategory !== catId) {
+			libraryCategory = catId;
+			libraryEntrySlug = '';
+		}
+	}
 
 	const MONTH_NAMES = [
 		'January',
@@ -103,12 +168,22 @@
 			<button
 				type="button"
 				role="tab"
-				aria-selected={activeTab === 'tree'}
+				aria-selected={activeTab === 'church-year'}
 				class="tab-btn"
-				class:active={activeTab === 'tree'}
-				onclick={() => (activeTab = 'tree')}
+				class:active={activeTab === 'church-year'}
+				onclick={() => (activeTab = 'church-year')}
 			>
-				Study Tree
+				Church Year
+			</button>
+			<button
+				type="button"
+				role="tab"
+				aria-selected={activeTab === 'library'}
+				class="tab-btn"
+				class:active={activeTab === 'library'}
+				onclick={() => (activeTab = 'library')}
+			>
+				Library
 			</button>
 		</div>
 
@@ -122,22 +197,36 @@
 					&rsaquo;
 				</button>
 			</div>
+		{:else if activeTab === 'church-year'}
+			<div class="month-nav" aria-label="Liturgical year navigator">
+				<button
+					type="button"
+					class="nav-arrow"
+					aria-label="Previous liturgical year"
+					onclick={() => (liturgicalYear -= 1)}
+				>
+					&lsaquo;
+				</button>
+				<span class="month-label">{liturgicalYear - 1}&ndash;{liturgicalYear}</span>
+				<button
+					type="button"
+					class="nav-arrow"
+					aria-label="Next liturgical year"
+					onclick={() => (liturgicalYear += 1)}
+				>
+					&rsaquo;
+				</button>
+			</div>
 		{:else}
-			<div class="tree-filters" role="group" aria-label="Study tree filter">
-				{#each [
-					{ id: 'all', label: 'All' },
-					{ id: 'terms', label: 'Terms' },
-					{ id: 'seasons', label: 'Seasons' },
-					{ id: 'solemnities', label: 'Solemnities' },
-					{ id: 'prayers', label: 'Prayers' }
-				] as opt (opt.id)}
+			<div class="tree-filters" role="group" aria-label="Library category">
+				{#each LIBRARY_CATEGORIES as cat (cat.id)}
 					<button
 						type="button"
 						class="filter-pill"
-						class:active={treeFilter === opt.id}
-						onclick={() => (treeFilter = opt.id as TreeFilter)}
+						class:active={libraryCategory === cat.id}
+						onclick={() => selectLibraryCategory(cat.id)}
 					>
-						{opt.label}
+						{cat.label} ({cat.entries.length})
 					</button>
 				{/each}
 			</div>
@@ -152,10 +241,14 @@
 			selectedDate={selectedDay?.date ?? null}
 			onSelectDay={(day) => (selectedDay = day)}
 		/>
+	{:else if activeTab === 'church-year'}
+		<ChurchYearView {liturgicalYear} onSelectDay={(day) => (selectedDay = day)} />
 	{:else}
-		<LiturgicalTreeView
+		<LiturgicalLibraryView
+			category={libraryCategory}
 			year={viewYear}
-			filter={treeFilter}
+			bind:selectedEntrySlug={libraryEntrySlug}
+			bind:apostlesViewMode
 			onSelectDay={(day) => (selectedDay = day)}
 		/>
 	{/if}

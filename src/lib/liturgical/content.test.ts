@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SEASONS, SEASON_ORDER } from './data/seasons';
 import { FIXED_EVENTS } from './data/fixed-events';
 import { LECTIONARY, getReadings } from './data/lectionary';
-import { PRAYERS, getPrayer, getSeasonGuide } from './content';
+import { PRAYERS, LIBRARY_CATEGORIES, getPrayer, getSeasonGuide } from './content';
 import { getLiturgicalDay, getSeasonBoundaries, addDays } from './engine';
 
 describe('Liturgical Content & Data — Phase 2A', () => {
@@ -101,5 +101,39 @@ describe('Liturgical Content & Data — Phase 2A', () => {
 		expect(christmas.season).toBe('christmas');
 		expect(christmas.celebration.rank).toBe('solemnity');
 		expect(christmas.celebration.prayer_slug).toBe('angelus');
+	});
+
+	it('loads all 20 apostles and followers in the Library with valid feast_date keys', () => {
+		const apostlesCat = LIBRARY_CATEGORIES.find((c) => c.id === 'apostles');
+		expect(apostlesCat).toBeDefined();
+		expect(apostlesCat!.entries).toHaveLength(20);
+		const twelve = apostlesCat!.entries.filter((e) => e.role === 'apostle');
+		const followers = apostlesCat!.entries.filter((e) => e.role === 'follower');
+		expect(twelve).toHaveLength(12);
+		expect(followers).toHaveLength(8);
+		for (const entry of apostlesCat!.entries) {
+			expect(entry.title_en.length).toBeGreaterThan(0);
+			expect(entry.title_bn.length).toBeGreaterThan(0);
+			if (entry.feast_date) {
+				expect(FIXED_EVENTS[entry.feast_date], `Missing FIXED_EVENTS for ${entry.slug}`).toBeDefined();
+			}
+		}
+	});
+
+	it('loads all Holy Land, Apostle, & Follower mission map stops with from_to, modern_name, and period', () => {
+		const mapCat = LIBRARY_CATEGORIES.find((c) => c.id === 'map');
+		expect(mapCat).toBeDefined();
+		const jesusStops = mapCat!.entries.filter((e) => (e.map_group ?? 'jesus') === 'jesus');
+		const apostleStops = mapCat!.entries.filter((e) => e.map_group === 'apostles');
+		const followerStops = mapCat!.entries.filter((e) => e.map_group === 'followers');
+		expect(jesusStops).toHaveLength(10);
+		expect(apostleStops).toHaveLength(12);
+		expect(followerStops).toHaveLength(8);
+		for (const stop of mapCat!.entries) {
+			expect(stop.from_to).toBeDefined();
+			expect(stop.modern_name).toBeDefined();
+			expect(stop.period).toBeDefined();
+			expect(stop.title_bn.length).toBeGreaterThan(0);
+		}
 	});
 });

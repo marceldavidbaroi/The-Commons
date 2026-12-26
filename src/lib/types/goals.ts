@@ -224,9 +224,15 @@ export interface GoalTasksTagSummary {
 	count: number;
 }
 
+export interface GoalTasksPrioritySummary {
+	priority: GoalTaskPriority;
+	count: number;
+}
+
 export interface GoalTasksSummary {
 	total: number;
 	byDomain: GoalTasksDomainSummary[];
 	byStatus: GoalTasksStatusSummary[];
 	byTag: GoalTasksTagSummary[];
+	byPriority: GoalTasksPrioritySummary[];
 }

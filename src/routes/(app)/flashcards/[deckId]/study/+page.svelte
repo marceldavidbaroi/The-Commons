@@ -13,9 +13,11 @@
 	// Card review timer to capture response latency
 	let cardStartTime = $state<number>(Date.now());
 	let isDrawerOpen = $state<boolean>(false);
+	let noPracticeCards = $state<boolean>(false);
 
 	onMount(async () => {
 		if (deckId) {
+			noPracticeCards = false;
 			// Preload hub data if decks are empty so deck name / config is available
 			if (flashcardsStore.decks.length === 0) {
 				await flashcardsStore.loadHubData();
@@ -57,6 +59,17 @@
 		await flashcardsStore.submitCardReview(ratingCode, timeTakenMs);
 	}
 
+	async function handlePracticeToday() {
+		if (!deckId) return;
+		noPracticeCards = false;
+		const found = await flashcardsStore.startPracticeSession(deckId);
+		if (!found) {
+			noPracticeCards = true;
+		} else {
+			cardStartTime = Date.now();
+		}
+	}
+
 	// Global distraction-free keyboard shortcuts
 	function handleKeyDown(event: KeyboardEvent) {
 		// Ignore if focus is in an input or textarea
@@ -83,7 +96,15 @@
 
 		// When card is flipped, keys 1-4 rate the card
 		if (flashcardsStore.isFlipped) {
-			if (event.key === '1') {
+			if (flashcardsStore.isPracticeMode) {
+				if (event.key === '1') {
+					event.preventDefault();
+					flashcardsStore.ratePracticeCard(true);
+				} else if (['2', '3', '4'].includes(event.key)) {
+					event.preventDefault();
+					flashcardsStore.ratePracticeCard(false);
+				}
+			} else if (event.key === '1') {
 				event.preventDefault();
 				handleRate('again', 1);
 			} else if (event.key === '2') {
@@ -138,18 +159,29 @@
 			</a>
 			<div class="deck-title-group">
 				<h1 class="deck-title">{activeDeck?.name || 'Deck Study'}</h1>
+				{#if flashcardsStore.isPracticeMode}
+					<span class="practice-badge" title="Unscheduled same-day practice; SRS intervals will not change">
+						Practice Mode
+					</span>
+				{/if}
 			</div>
 		</div>
 
 		<div class="header-right">
 			<div class="queue-tallies">
-				<span class="tally new-tally" title="New cards in queue">
-					{flashcardsStore.newCardsCount} new
-				</span>
-				<span class="tally-separator">•</span>
-				<span class="tally due-tally" title="Learning / Review cards due">
-					{flashcardsStore.dueTodayCount} due
-				</span>
+				{#if flashcardsStore.isPracticeMode}
+					<span class="tally practice-tally" title="Same-day practice does not alter SRS schedules">
+						SRS unchanged
+					</span>
+				{:else}
+					<span class="tally new-tally" title="New cards in queue">
+						{flashcardsStore.newCardsCount} new
+					</span>
+					<span class="tally-separator">•</span>
+					<span class="tally due-tally" title="Learning / Review cards due">
+						{flashcardsStore.dueTodayCount} due
+					</span>
+				{/if}
 			</div>
 			<div class="card-counter">
 				{totalInSession > 0 ? currentIndex + 1 : 0} / {totalInSession}
@@ -193,11 +225,23 @@
 						<polyline points="22 4 12 14.01 9 11.01" />
 					</svg>
 				</div>
-				<h2 class="completion-title">Session Complete!</h2>
+				<h2 class="completion-title">
+					{flashcardsStore.isPracticeMode ? 'Practice Complete!' : 'Session Complete!'}
+				</h2>
 				<p class="completion-desc">
-					You have completed all scheduled cards for <strong>{activeDeck?.name || 'this deck'}</strong> today.
+					{#if flashcardsStore.isPracticeMode}
+						You have finished practicing today's cards for <strong>{activeDeck?.name || 'this deck'}</strong>.
+					{:else}
+						You have completed all scheduled cards for <strong>{activeDeck?.name || 'this deck'}</strong> today.
+					{/if}
 				</p>
+				{#if noPracticeCards}
+					<p class="practice-empty-note">No cards have been reviewed in this deck today yet.</p>
+				{/if}
 				<div class="completion-actions">
+					<button type="button" class="btn btn-secondary" onclick={handlePracticeToday}>
+						Practice Today's Cards
+					</button>
 					<a href="/flashcards" class="btn btn-primary">
 						Return to Flashcards
 					</a>
@@ -224,6 +268,27 @@
 						>
 							<span>Show Answer</span>
 							<kbd class="shortcut-kbd">Space</kbd>
+						</button>
+					</div>
+				{:else if flashcardsStore.isPracticeMode}
+					<div class="practice-rating-bar">
+						<button
+							type="button"
+							class="btn-practice btn-practice-again"
+							onclick={() => flashcardsStore.ratePracticeCard(true)}
+						>
+							<span class="practice-label">Again</span>
+							<span class="practice-hint">See again soon</span>
+							<kbd class="shortcut-kbd">1</kbd>
+						</button>
+						<button
+							type="button"
+							class="btn-practice btn-practice-done"
+							onclick={() => flashcardsStore.ratePracticeCard(false)}
+						>
+							<span class="practice-label">Got it</span>
+							<span class="practice-hint">Done for practice</span>
+							<kbd class="shortcut-kbd">2</kbd>
 						</button>
 					</div>
 				{:else}
@@ -521,7 +586,80 @@
 	}
 
 	.completion-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.625rem;
 		margin-top: 0.5rem;
+	}
+
+	.practice-badge {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.125rem 0.5rem;
+		font-size: 0.6875rem;
+		font-weight: 600;
+		border-radius: 999px;
+		background-color: var(--bg-tertiary);
+		border: 1px solid var(--border-subtle);
+		color: var(--text-secondary);
+		margin-left: 0.5rem;
+	}
+
+	.practice-tally {
+		color: var(--text-muted);
+	}
+
+	.practice-empty-note {
+		font-size: 0.75rem;
+		color: var(--text-muted);
+		margin: 0;
+	}
+
+	.practice-rating-bar {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(140px, 210px));
+		gap: 0.75rem;
+		width: 100%;
+		justify-content: center;
+	}
+
+	.btn-practice {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.2rem;
+		padding: 0.625rem 1rem;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--border-subtle);
+		background-color: var(--bg-secondary);
+		color: var(--text-primary);
+		cursor: pointer;
+		transition: all 0.15s ease;
+	}
+
+	.btn-practice:hover {
+		border-color: var(--primary);
+		background-color: var(--bg-tertiary);
+		transform: translateY(-1px);
+	}
+
+	.btn-practice-again:hover {
+		border-color: #ef4444;
+	}
+
+	.btn-practice-done:hover {
+		border-color: #10b981;
+	}
+
+	.practice-label {
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.practice-hint {
+		font-size: 0.6875rem;
+		color: var(--text-muted);
 	}
 
 	.btn {
@@ -536,6 +674,17 @@
 		cursor: pointer;
 		text-decoration: none;
 		transition: all 0.15s ease;
+	}
+
+	.btn-secondary {
+		background-color: var(--bg-tertiary);
+		border-color: var(--border-subtle);
+		color: var(--text-primary);
+	}
+
+	.btn-secondary:hover {
+		border-color: var(--primary);
+		background-color: var(--bg-primary);
 	}
 
 	.btn-primary {

@@ -25,6 +25,7 @@ export class FlashcardsStore {
   activeDeckId = $state<number | string | null>(null);
   studyQueue = $state<StudyQueueItem[]>([]);
   activeCardIndex = $state<number>(0);
+  isPracticeMode = $state<boolean>(false);
 
   // UI state
   isLoading = $state<boolean>(false);
@@ -273,6 +274,7 @@ export class FlashcardsStore {
    */
   async startStudySession(deckId: number | string): Promise<void> {
     this.isLoading = true;
+    this.isPracticeMode = false;
     this.activeDeckId = deckId;
     this.activeCardIndex = 0;
     this.isFlipped = false;
@@ -284,6 +286,44 @@ export class FlashcardsStore {
     } finally {
       this.isLoading = false;
     }
+  }
+
+  /**
+   * Start an unscheduled same-day practice session using cards already reviewed today.
+   * Does not modify SRS intervals or due dates.
+   */
+  async startPracticeSession(deckId: number | string): Promise<boolean> {
+    this.isLoading = true;
+    this.activeDeckId = deckId;
+    this.activeCardIndex = 0;
+    this.isFlipped = false;
+    try {
+      const cards = await flashcardsService.fetchTodaysReviewedCards(deckId, this.customClient);
+      this.studyQueue = cards;
+      this.isPracticeMode = cards.length > 0;
+      return cards.length > 0;
+    } finally {
+      this.isLoading = false;
+    }
+  }
+
+  /**
+   * Advance a card in unscheduled practice mode without mutating SRS state or calling the backend.
+   * If repeat is true, re-queues the card 3 positions later in the local practice queue.
+   */
+  ratePracticeCard(repeat: boolean): void {
+    const card = this.currentCard;
+    if (!card) return;
+
+    if (repeat) {
+      const nextQueue = [...this.studyQueue];
+      const targetPos = Math.min(this.activeCardIndex + 4, nextQueue.length);
+      nextQueue.splice(targetPos, 0, card);
+      this.studyQueue = nextQueue;
+    }
+
+    this.activeCardIndex += 1;
+    this.isFlipped = false;
   }
 
   /**

@@ -734,6 +734,63 @@ export async function bulkCreateFlashcardNotes(
 }
 
 /**
+ * Hydrate raw card records with their note contents and card type definitions.
+ */
+async function hydrateStudyQueueItems(
+  cards: CardRecord[],
+  supabase: SupabaseClient<Database>
+): Promise<StudyQueueItem[]> {
+  if (cards.length === 0) {
+    return [];
+  }
+
+  const noteIds = Array.from(new Set(cards.map((c) => c.note_id)));
+
+  const { data: notes, error: notesError } = await supabase
+    .from('flashcard_notes')
+    .select('id, user_id, card_type_id, fields, tags, checksum, created_at, updated_at, card_types(id, user_id, name, fields_schema, has_reverse, is_default, created_at, updated_at)')
+    .in('id', noteIds);
+
+  if (notesError) {
+    console.error('Error hydrating flashcard note details:', notesError);
+    throw notesError;
+  }
+
+  const noteMap = new Map<number | string, any>();
+  if (notes) {
+    for (const n of notes) {
+      noteMap.set(n.id, n);
+    }
+  }
+
+  return cards.map((card) => {
+    const noteData = noteMap.get(card.note_id);
+    const cardTypeDef = noteData?.card_types as CardTypeRecord | undefined;
+    const noteRecord: FlashcardNoteRecord | undefined = noteData
+      ? {
+        id: noteData.id,
+        user_id: noteData.user_id,
+        card_type_id: noteData.card_type_id,
+        fields: noteData.fields as Record<string, string>,
+        tags: noteData.tags || [],
+        checksum: noteData.checksum,
+        created_at: noteData.created_at,
+        updated_at: noteData.updated_at,
+      }
+      : undefined;
+
+    const cardId = (card as any).id ?? (card as any).card_id;
+
+    return {
+      ...card,
+      id: cardId,
+      note: noteRecord,
+      card_type_def: cardTypeDef,
+    };
+  });
+}
+
+/**
  * Fetch study queue for a deck respecting daily quotas and scheduling limits.
  * Joins note and card type definition for rendering study cards.
  */
@@ -757,51 +814,69 @@ export async function fetchStudyQueue(
     return [];
   }
 
-  const noteIds = Array.from(new Set(queueCards.map((c) => c.note_id)));
+  return hydrateStudyQueueItems(queueCards as unknown as CardRecord[], supabase);
+}
 
-  // 2. Hydrate note contents and schemas
-  const { data: notes, error: notesError } = await supabase
-    .from('flashcard_notes')
-    .select('id, user_id, card_type_id, fields, tags, checksum, created_at, updated_at, card_types(id, user_id, name, fields_schema, has_reverse, is_default, created_at, updated_at)')
-    .in('id', noteIds);
+/**
+ * Fetch cards in a deck that were already reviewed today (since local midnight),
+ * deduplicated by card ID, for unscheduled same-day practice.
+ */
+export async function fetchTodaysReviewedCards(
+  deckId: number | string,
+  customClient?: SupabaseClient<Database>
+): Promise<StudyQueueItem[]> {
+  const supabase = getClient(customClient);
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
 
-  if (notesError) {
-    console.error('Error hydrating flashcard note details:', notesError);
-    throw notesError;
+  const { data: logs, error } = await supabase
+    .from('card_review_logs')
+    .select(`
+      card_id,
+      reviewed_at,
+      cards!inner(
+        id,
+        user_id,
+        note_id,
+        deck_id,
+        card_type,
+        queue_state,
+        due_date,
+        step_index,
+        interval_days,
+        ease_factor,
+        reps,
+        lapses,
+        created_at,
+        updated_at
+      )
+    `)
+    .eq('cards.deck_id', Number(deckId))
+    .neq('cards.queue_state', -1)
+    .gte('reviewed_at', startOfToday.toISOString())
+    .order('reviewed_at', { ascending: true });
+
+  if (error) {
+    console.error(`Error fetching today's reviewed cards for deck ${deckId}:`, error);
+    throw error;
   }
 
-  const noteMap = new Map<number | string, any>();
-  if (notes) {
-    for (const n of notes) {
-      noteMap.set(n.id, n);
+  if (!logs || logs.length === 0) {
+    return [];
+  }
+
+  const seenCardIds = new Set<number>();
+  const uniqueCards: CardRecord[] = [];
+
+  for (const row of logs as any[]) {
+    const card = row.cards as CardRecord | null;
+    if (card && !seenCardIds.has(card.id)) {
+      seenCardIds.add(card.id);
+      uniqueCards.push(card);
     }
   }
 
-  return queueCards.map((card) => {
-    const noteData = noteMap.get(card.note_id);
-    const cardTypeDef = noteData?.card_types as CardTypeRecord | undefined;
-    const noteRecord: FlashcardNoteRecord | undefined = noteData
-      ? {
-        id: noteData.id,
-        user_id: noteData.user_id,
-        card_type_id: noteData.card_type_id,
-        fields: noteData.fields as Record<string, string>,
-        tags: noteData.tags || [],
-        checksum: noteData.checksum,
-        created_at: noteData.created_at,
-        updated_at: noteData.updated_at,
-      }
-      : undefined;
-
-    const cardId = (card as any).id ?? card.card_id;
-
-    return {
-      ...(card as unknown as CardRecord),
-      id: cardId,
-      note: noteRecord,
-      card_type_def: cardTypeDef,
-    };
-  });
+  return hydrateStudyQueueItems(uniqueCards, supabase);
 }
 
 /**
