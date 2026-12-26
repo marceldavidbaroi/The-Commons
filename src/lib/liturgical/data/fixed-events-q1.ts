@@ -9,7 +9,8 @@ export const FIXED_EVENTS_Q1: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'ঈশ্বরজননী পবিত্রা মারিয়া',
 		one_liner_en: 'Octave Day of Christmas honoring Mary as Theotokos (Mother of God).',
 		one_liner_bn: 'বড়দিন অষ্টকের সমাপ্তি ও ঈশ্বরজননী রূপে মা মারিয়ার মহাপর্ব।',
-		prayer_slug: 'hail-mary'
+		prayer_slug: 'hail-mary',
+		lectionary_key: 'MARY_MOTHER_OF_GOD'
 	},
 	'01-02': {
 		dateKey: '01-02',

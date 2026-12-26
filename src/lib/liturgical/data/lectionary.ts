@@ -86,8 +86,14 @@ export const LECTIONARY: Record<string, ReadingRef> = {
 	ADVENT_4_SUN_C: { first: 'Mic 5:1-4a', psalm: 'Ps 80:2-3, 15-16, 18-19', second: 'Heb 10:5-10', gospel: 'Luke 1:39-45' },
 
 	// -------------------------------------------------------------------------
-	// Christmas & Epiphany Sundays (A, B, C)
+	// Christmas & Epiphany Sundays & Feasts (A, B, C)
 	// -------------------------------------------------------------------------
+	CHRISTMAS_DAY: { first: 'Isa 52:7-10', psalm: 'Ps 98:1-6', second: 'Heb 1:1-6', gospel: 'John 1:1-18' },
+	ST_STEPHEN: { first: 'Acts 6:8-10; 7:54-59', psalm: 'Ps 31:3-4, 6, 8, 16-17', gospel: 'Matt 10:17-22' },
+	ST_JOHN_EVANGELIST: { first: '1 John 1:1-4', psalm: 'Ps 97:1-2, 5-6, 11-12', gospel: 'John 20:1a, 2-8' },
+	HOLY_INNOCENTS: { first: '1 John 1:5–2:2', psalm: 'Ps 124:2-5, 7-8', gospel: 'Matt 2:13-18' },
+	MARY_MOTHER_OF_GOD: { first: 'Num 6:22-27', psalm: 'Ps 67:2-3, 5, 6, 8', second: 'Gal 4:4-7', gospel: 'Luke 2:16-21' },
+
 	HOLY_FAMILY_A: { first: 'Sir 3:2-6, 12-14', psalm: 'Ps 128:1-5', second: 'Col 3:12-21', gospel: 'Matt 2:13-15, 19-23' },
 	HOLY_FAMILY_B: { first: 'Gen 15:1-6; 21:1-3', psalm: 'Ps 105:1-6, 8-9', second: 'Heb 11:8, 11-12, 17-19', gospel: 'Luke 2:22-40' },
 	HOLY_FAMILY_C: { first: '1 Sam 1:20-22, 24-28', psalm: 'Ps 84:2-3, 5-6, 9-10', second: '1 John 3:1-2, 21-24', gospel: 'Luke 2:41-52' },

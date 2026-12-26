@@ -559,7 +559,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রভু যিশুর জন্মোৎসব (বড়দিন)',
 		one_liner_en: 'Celebrates the birth of Jesus Christ, Savior of the world, in Bethlehem.',
 		one_liner_bn: 'বেথলেহেমে জগতের মুক্তিদাতা প্রভু যিশু খ্রিস্টের জন্মের মহাপর্ব।',
-		prayer_slug: 'angelus'
+		prayer_slug: 'angelus',
+		lectionary_key: 'CHRISTMAS_DAY'
 	},
 	'12-26': {
 		dateKey: '12-26',
@@ -569,7 +570,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রথম শহীদ সাধু স্তিফান',
 		one_liner_en: 'Deacon who forgave his persecutors and became the first Christian martyr.',
 		one_liner_bn: 'খ্রিস্টীয় মণ্ডলীর প্রথম শহীদ ও সেবক সাধু স্তিফান।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'ST_STEPHEN'
 	},
 	'12-27': {
 		dateKey: '12-27',
@@ -579,7 +581,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত ও সুসমাচার লেখক সাধু যোহন',
 		one_liner_en: 'The Beloved Disciple who authored the fourth Gospel.',
 		one_liner_bn: 'প্রভুর প্রিয় শিষ্য ও চতুর্থ সুসমাচারের রচয়িতা।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'ST_JOHN_EVANGELIST'
 	},
 	'12-28': {
 		dateKey: '12-28',
@@ -589,7 +592,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'পবিত্র নিষ্পাপ শিশু শহীদগণ',
 		one_liner_en: 'Honors the infants of Bethlehem slain by King Herod.',
 		one_liner_bn: 'রাজা হেরোদ কর্তৃক নিহত বেথলেহেমের নিষ্পাপ শিশু শহীদদের স্মরণ।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'HOLY_INNOCENTS'
 	},
 	'12-29': {
 		dateKey: '12-29',

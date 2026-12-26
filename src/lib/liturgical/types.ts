@@ -146,6 +146,8 @@ export interface SeasonBoundaries {
 	advent1: string;
 	/** Christmas Day (Dec 25 of calendar year Y) */
 	christmas: string;
+	/** Holy Family (Sunday within Octave of Christmas, or Dec 30 if Dec 25 is Sunday) */
+	holyFamily: string;
 }
 
 export interface EngineOptions {

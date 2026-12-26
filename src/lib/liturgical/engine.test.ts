@@ -284,4 +284,14 @@ describe('Liturgical Engine — Phase 1', () => {
 			expect(getLiturgicalMonth(2025, 2)).toHaveLength(28);
 		});
 	});
+
+	describe('Holy Family Computation', () => {
+		it('falls on Sunday within Octave (2026-12-27) and Dec 30 when Christmas is Sunday (2022-12-30)', () => {
+			expect(getSeasonBoundaries(2026).holyFamily).toBe('2026-12-27');
+			expect(getSeasonBoundaries(2022).holyFamily).toBe('2022-12-30');
+			const hf2022 = getLiturgicalDay('2022-12-30');
+			expect(hf2022.celebration.id).toBe('holy_family');
+			expect(hf2022.celebration.rank).toBe('feast');
+		});
+	});
 });

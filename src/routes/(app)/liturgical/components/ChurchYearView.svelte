@@ -94,6 +94,7 @@
 
 		const movableMilestones: Array<{ season: SeasonId; iso: string; fallback: string }> = [
 			{ season: 'advent', iso: prevBoundaries.advent1, fallback: 'First Sunday of Advent' },
+			{ season: 'christmas', iso: prevBoundaries.holyFamily, fallback: 'The Holy Family of Jesus, Mary and Joseph' },
 			{ season: 'christmas', iso: currBoundaries.baptismOfTheLord, fallback: 'Baptism of the Lord' },
 			{ season: 'lent', iso: currBoundaries.ashWednesday, fallback: 'Ash Wednesday' },
 			{ season: 'lent', iso: currBoundaries.palmSunday, fallback: 'Palm Sunday' },

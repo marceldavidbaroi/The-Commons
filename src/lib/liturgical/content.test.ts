@@ -101,6 +101,12 @@ describe('Liturgical Content & Data — Phase 2A', () => {
 		expect(christmas.season).toBe('christmas');
 		expect(christmas.celebration.rank).toBe('solemnity');
 		expect(christmas.celebration.prayer_slug).toBe('angelus');
+		expect(christmas.readings?.gospel).toBe('John 1:1-18');
+
+		for (const iso of ['2026-12-26', '2026-12-27', '2026-12-28', '2027-01-01']) {
+			const day = getLiturgicalDay(iso, { fixedEvents: FIXED_EVENTS, lectionary: LECTIONARY });
+			expect(day.readings, `Missing readings for ${iso}`).toBeDefined();
+		}
 	});
 
 	it('loads all 20 apostles and followers in the Library with valid feast_date keys', () => {

@@ -147,6 +147,10 @@ export function getSeasonBoundaries(year: number, options?: EngineOptions): Seas
 	const ordinary1Start = addDays(baptismOfTheLord, 1);
 	const easterSunday = computeEasterSunday(year);
 	const advent1 = computeAdvent1(year);
+	const christmas = toIsoDate(year, 12, 25);
+	const christmasDow = getDayOfWeek(christmas);
+	// Sunday within the Octave of Christmas (Dec 26–31), or Dec 30 if Dec 25 is Sunday
+	const holyFamily = christmasDow === 0 ? toIsoDate(year, 12, 30) : addDays(christmas, 7 - christmasDow);
 
 	return {
 		year,
@@ -170,7 +174,8 @@ export function getSeasonBoundaries(year: number, options?: EngineOptions): Seas
 		sacredHeart: addDays(easterSunday, 68),
 		christTheKing: addDays(advent1, -7),
 		advent1,
-		christmas: toIsoDate(year, 12, 25)
+		christmas,
+		holyFamily
 	};
 }
 
@@ -480,6 +485,19 @@ function buildTemporalCelebration(
 			lectionaryKey: `CHRIST_THE_KING_${sundayCycle}`
 		};
 	}
+	if (iso === b.holyFamily) {
+		return {
+			candidate: {
+				id: 'holy_family',
+				rank: 'feast',
+				color: 'white',
+				title_en: 'The Holy Family of Jesus, Mary and Joseph',
+				title_bn: 'পবিত্র পরিবার পর্ব',
+				source: 'temporal'
+			},
+			lectionaryKey: `HOLY_FAMILY_${sundayCycle}`
+		};
+	}
 	if (iso === b.epiphany) {
 		return {
 			candidate: {
@@ -596,21 +614,6 @@ function buildTemporalCelebration(
 			};
 		}
 		if (season === 'christmas') {
-			// Holy Family is the Sunday within the Octave of Christmas (Dec 26-31)
-			const isOctave = month === 12 && day >= 26 && day <= 31;
-			if (isOctave) {
-				return {
-					candidate: {
-						id: 'holy_family',
-						rank: 'feast',
-						color: 'white',
-						title_en: 'The Holy Family of Jesus, Mary and Joseph',
-						title_bn: 'পবিত্র পরিবার পর্ব',
-						source: 'temporal'
-					},
-					lectionaryKey: `HOLY_FAMILY_${sundayCycle}`
-				};
-			}
 			return {
 				candidate: {
 					id: 'christmas_2_sun',
