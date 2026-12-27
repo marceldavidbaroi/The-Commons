@@ -90,6 +90,11 @@
 			icon: "pantry",
 		},
 		{
+			path: "/medicine",
+			label: "Medicine",
+			icon: "medicine",
+		},
+		{
 			path: "/settings",
 			label: "Settings",
 			icon: "settings",
@@ -322,6 +327,19 @@
 			<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
 			<path d="M3 6h18" />
 			<path d="M16 10a4 4 0 0 1-8 0" />
+		</svg>
+	{:else if iconName === "medicine"}
+		<svg
+			class="sidebar-icon"
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+		>
+			<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z" />
+			<path d="m8.5 8.5 7 7" />
 		</svg>
 	{:else if iconName === "settings"}
 		<svg
