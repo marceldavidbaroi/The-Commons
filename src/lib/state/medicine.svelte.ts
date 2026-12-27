@@ -93,7 +93,8 @@ class MedicineStore {
 		if (q) {
 			const inName = item.name.toLowerCase().includes(q);
 			const inPurpose = (item.purpose ?? '').toLowerCase().includes(q);
-			if (!inName && !inPurpose) return false;
+			const inInstructions = (item.instructions ?? '').toLowerCase().includes(q);
+			if (!inName && !inPurpose && !inInstructions) return false;
 		}
 		return true;
 	}
@@ -180,6 +181,30 @@ class MedicineStore {
 		if (prev) {
 			this.summary = applyItemSummaryDelta(this.summary, prev, -1);
 		}
+	}
+
+	async confirmDeduction(
+		id: string,
+		deductAmount: number,
+		nowIso: string = new Date().toISOString()
+	): Promise<MedicineItem | null> {
+		const item = this.items.find((i) => i.id === id);
+		if (!item) return null;
+		const safeDeduct = Math.max(0, deductAmount);
+		const nextQty = Math.max(0, Math.round((item.quantity - safeDeduct) * 100) / 100);
+		return this.saveItem(id, {
+			quantity: nextQty,
+			last_deducted_at: nowIso
+		});
+	}
+
+	async skipPendingDeduction(
+		id: string,
+		nowIso: string = new Date().toISOString()
+	): Promise<MedicineItem> {
+		return this.saveItem(id, {
+			last_deducted_at: nowIso
+		});
 	}
 }
 

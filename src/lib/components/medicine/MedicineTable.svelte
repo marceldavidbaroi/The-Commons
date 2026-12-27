@@ -3,9 +3,12 @@
 	import {
 		MEDICINE_ITEM_TYPES,
 		MEDICINE_TYPE_INFO,
+		computePendingDeduction,
+		formatDosePattern,
 		formatIsoDateInput,
 		getMedicineStatus,
 		getRemainingExpiryInfo,
+		getSupplyInfo,
 		normalizeExpiryDate,
 		type MedicineItem,
 		type MedicineItemType,
@@ -18,13 +21,24 @@
 	interface Props {
 		items: MedicineItem[];
 		onSaveCell: (id: string, payload: UpdateMedicineItemPayload) => Promise<void>;
+		onConfirmDeduct: (id: string, amount: number) => Promise<void>;
+		onSkipDeduct: (id: string) => Promise<void>;
 		onOpenDetails: (item: MedicineItem) => void;
 		onDuplicate: (item: MedicineItem) => void;
 		onDelete: (id: string) => Promise<void>;
 		onError: (msg: string) => void;
 	}
 
-	let { items, onSaveCell, onOpenDetails, onDuplicate, onDelete, onError }: Props = $props();
+	let {
+		items,
+		onSaveCell,
+		onConfirmDeduct,
+		onSkipDeduct,
+		onOpenDetails,
+		onDuplicate,
+		onDelete,
+		onError
+	}: Props = $props();
 
 	let editing = $state<{ id: string; field: EditableField } | null>(null);
 	let draftValue = $state('');
@@ -144,6 +158,28 @@
 		}
 	}
 
+	async function handleConfirmDeduct(item: MedicineItem, amount: number) {
+		savingId = item.id;
+		try {
+			await onConfirmDeduct(item.id, amount);
+		} catch (err) {
+			onError(err instanceof Error ? err.message : 'Failed to confirm deduction');
+		} finally {
+			savingId = null;
+		}
+	}
+
+	async function handleSkipDeduct(item: MedicineItem) {
+		savingId = item.id;
+		try {
+			await onSkipDeduct(item.id);
+		} catch (err) {
+			onError(err instanceof Error ? err.message : 'Failed to skip pending deduction');
+		} finally {
+			savingId = null;
+		}
+	}
+
 	async function copyName(item: MedicineItem) {
 		try {
 			await navigator.clipboard.writeText(item.name);
@@ -192,6 +228,7 @@
 				<th>Name</th>
 				<th>Type</th>
 				<th>Purpose</th>
+				<th>Schedule</th>
 				<th>Qty</th>
 				<th>Unit</th>
 				<th>Expiry Date</th>
@@ -203,6 +240,8 @@
 			{#each items as item (item.id)}
 				{@const status = getMedicineStatus(item.expiry_date, item.quantity)}
 				{@const remaining = getRemainingExpiryInfo(item.expiry_date)}
+				{@const pending = computePendingDeduction(item)}
+				{@const supply = getSupplyInfo(item)}
 				{@const isBusy = savingId === item.id}
 				<tr>
 					<td>
@@ -303,6 +342,36 @@
 					</td>
 
 					<td>
+						<div class="medicine-schedule-cell">
+							{#if item.intake_mode === 'scheduled'}
+								<div class="medicine-schedule-top">
+									<span class="medicine-dose-pill" title="Morning - Evening - Night">
+										{formatDosePattern(item)}
+									</span>
+									{#if supply}
+										{#if supply.courseCompleted}
+											<span class="medicine-supply-badge">Course done</span>
+										{:else}
+											<span
+												class="medicine-supply-badge"
+												class:low={supply.isLowStock}
+												title="{supply.dailyDose} {item.unit}/day"
+											>
+												{supply.daysLeft}d left
+											</span>
+										{/if}
+									{/if}
+								</div>
+								{#if item.instructions}
+									<span class="medicine-schedule-note">{item.instructions}</span>
+								{/if}
+							{:else}
+								<span class="medicine-cell-muted">As needed</span>
+							{/if}
+						</div>
+					</td>
+
+					<td>
 						{#if editing?.id === item.id && editing.field === 'quantity'}
 							<input
 								use:focusNode
@@ -316,33 +385,58 @@
 								onkeydown={(e) => handleInputKeydown(e, item, 'quantity')}
 							/>
 						{:else}
-							<div class="medicine-qty-cell">
-								<button
-									type="button"
-									class="medicine-stepper-btn"
-									disabled={isBusy || item.quantity <= 0}
-									aria-label="Decrease quantity"
-									onclick={() => stepQuantity(item, -1)}
-								>
-									−
-								</button>
-								<button
-									type="button"
-									class="medicine-cell-btn"
-									style="width: auto; min-width: 34px; justify-content: center;"
-									onclick={() => startEdit(item, 'quantity')}
-								>
-									{item.quantity}
-								</button>
-								<button
-									type="button"
-									class="medicine-stepper-btn"
-									disabled={isBusy}
-									aria-label="Increase quantity"
-									onclick={() => stepQuantity(item, 1)}
-								>
-									+
-								</button>
+							<div class="medicine-qty-stack">
+								<div class="medicine-qty-cell">
+									<button
+										type="button"
+										class="medicine-stepper-btn"
+										disabled={isBusy || item.quantity <= 0}
+										aria-label="Decrease quantity"
+										onclick={() => stepQuantity(item, -1)}
+									>
+										−
+									</button>
+									<button
+										type="button"
+										class="medicine-cell-btn"
+										style="width: auto; min-width: 34px; justify-content: center;"
+										onclick={() => startEdit(item, 'quantity')}
+									>
+										{item.quantity}
+									</button>
+									<button
+										type="button"
+										class="medicine-stepper-btn"
+										disabled={isBusy}
+										aria-label="Increase quantity"
+										onclick={() => stepQuantity(item, 1)}
+									>
+										+
+									</button>
+								</div>
+								{#if pending.pendingAmount > 0}
+									<div class="medicine-deduct-bar">
+										<button
+											type="button"
+											class="medicine-deduct-btn"
+											disabled={isBusy}
+											title="Confirm deducting {pending.pendingAmount} {item.unit} ({pending.dueSlots} scheduled slot{pending.dueSlots === 1 ? '' : 's'})"
+											onclick={() => handleConfirmDeduct(item, pending.pendingAmount)}
+										>
+											Confirm −{pending.pendingAmount}
+										</button>
+										<button
+											type="button"
+											class="medicine-skip-btn"
+											disabled={isBusy}
+											aria-label="Skip pending deduction for {item.name}"
+											title="Skip / mark caught up without deducting"
+											onclick={() => handleSkipDeduct(item)}
+										>
+											×
+										</button>
+									</div>
+								{/if}
 							</div>
 						{/if}
 					</td>

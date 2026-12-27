@@ -79,6 +79,14 @@
 		await medicineStore.removeItem(id);
 	}
 
+	async function handleConfirmDeduct(id: string, amount: number) {
+		await medicineStore.confirmDeduction(id, amount);
+	}
+
+	async function handleSkipDeduct(id: string) {
+		await medicineStore.skipPendingDeduction(id);
+	}
+
 	function openCreateDrawer() {
 		selectedItemId = null;
 		duplicateSource = null;
@@ -219,6 +227,8 @@
 		<MedicineTable
 			items={medicineStore.items}
 			onSaveCell={handleSaveCell}
+			onConfirmDeduct={handleConfirmDeduct}
+			onSkipDeduct={handleSkipDeduct}
 			onOpenDetails={openDetailsDrawer}
 			onDuplicate={openDuplicateDrawer}
 			onDelete={handleDelete}
@@ -251,7 +261,14 @@
 						purpose: duplicateSource.purpose,
 						quantity: duplicateSource.quantity,
 						unit: duplicateSource.unit,
-						expiry_date: duplicateSource.expiry_date
+						expiry_date: duplicateSource.expiry_date,
+						intake_mode: duplicateSource.intake_mode,
+						morning_dose: duplicateSource.morning_dose,
+						evening_dose: duplicateSource.evening_dose,
+						night_dose: duplicateSource.night_dose,
+						instructions: duplicateSource.instructions,
+						course_start_date: duplicateSource.course_start_date,
+						course_end_date: duplicateSource.course_end_date
 					}
 				: null}
 			onClose={closeDrawer}

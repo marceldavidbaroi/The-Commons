@@ -1,7 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database.types';
-import { getMedicineStatus } from '$lib/types/medicine';
+import {
+	computePendingDeduction,
+	formatDosePattern,
+	getDailyDose,
+	getMedicineStatus,
+	getSupplyInfo
+} from '$lib/types/medicine';
 import {
 	MEDICINE_ITEM_COLS,
 	MEDICINE_PAGE_SIZE,
@@ -100,7 +106,9 @@ describe('medicine-service', () => {
 		expect(chain.gte).toHaveBeenCalledWith('expiry_date', '2026-12-27');
 		expect(chain.lte).toHaveBeenCalledWith('expiry_date', '2027-01-26');
 		expect(chain.eq).toHaveBeenCalledWith('type', 'pill');
-		expect(chain.or).toHaveBeenCalledWith('name.ilike.%ibu%,purpose.ilike.%ibu%');
+		expect(chain.or).toHaveBeenCalledWith(
+			'name.ilike.%ibu%,purpose.ilike.%ibu%,instructions.ilike.%ibu%'
+		);
 		expect(chain.or).toHaveBeenCalledWith(
 			'created_at.lt.2026-12-26T00:00:00Z,and(created_at.eq.2026-12-26T00:00:00Z,id.lt.abc)'
 		);
@@ -168,5 +176,89 @@ describe('medicine-service', () => {
 		const deleteClient = { from: vi.fn(() => deleteChain) } as unknown as SupabaseClient<Database>;
 		await expect(deleteMedicineItem('med-1', deleteClient)).resolves.toBeUndefined();
 		expect(deleteChain.eq).toHaveBeenCalledWith('id', 'med-1');
+	});
+});
+
+describe('medicine schedule & pending deduction', () => {
+	it('computes daily dose and dose pattern', () => {
+		expect(
+			getDailyDose({ morning_dose: 1, evening_dose: 0.5, night_dose: 1 })
+		).toBe(2.5);
+		expect(
+			formatDosePattern({
+				intake_mode: 'scheduled',
+				morning_dose: 1,
+				evening_dose: 0,
+				night_dose: 1
+			})
+		).toBe('1-0-1');
+		expect(
+			formatDosePattern({
+				intake_mode: 'as_needed',
+				morning_dose: 1,
+				evening_dose: 0,
+				night_dose: 1
+			})
+		).toBe('As needed');
+	});
+
+	it('computes pending deduction across elapsed Morning (08:00), Evening (17:00), Night (21:00) slots', () => {
+		const baseItem = {
+			intake_mode: 'scheduled' as const,
+			quantity: 10,
+			morning_dose: 1,
+			evening_dose: 0,
+			night_dose: 1,
+			course_start_date: null,
+			course_end_date: null,
+			last_deducted_at: new Date(2026, 11, 26, 12, 0, 0).toISOString(),
+			created_at: new Date(2026, 11, 26, 7, 0, 0).toISOString()
+		};
+
+		// Dec 26 12:00 -> Dec 27 19:00: Dec 26 Night (21:00) + Dec 27 Morning (08:00) = 2 slots
+		const now = new Date(2026, 11, 27, 19, 0, 0);
+		const res = computePendingDeduction(baseItem, now);
+		expect(res.dueSlots).toBe(2);
+		expect(res.pendingAmount).toBe(2);
+		expect(res.slotBreakdown).toEqual({ morning: 1, evening: 0, night: 1 });
+	});
+
+	it('respects course_end_date and as_needed mode', () => {
+		const endedCourse = {
+			intake_mode: 'scheduled' as const,
+			quantity: 10,
+			morning_dose: 1,
+			evening_dose: 1,
+			night_dose: 1,
+			course_start_date: '2026-12-20',
+			course_end_date: '2026-12-25',
+			last_deducted_at: new Date(2026, 11, 26, 0, 0, 0).toISOString(),
+			created_at: new Date(2026, 11, 20, 0, 0, 0).toISOString()
+		};
+		expect(computePendingDeduction(endedCourse, new Date(2026, 11, 27, 19, 0, 0)).pendingAmount).toBe(0);
+
+		const asNeeded = { ...endedCourse, intake_mode: 'as_needed' as const };
+		expect(computePendingDeduction(asNeeded, new Date(2026, 11, 27, 19, 0, 0)).pendingAmount).toBe(0);
+	});
+
+	it('computes supply days left and low-stock flag', () => {
+		const info = getSupplyInfo(
+			{
+				intake_mode: 'scheduled',
+				quantity: 5,
+				morning_dose: 1,
+				evening_dose: 0,
+				night_dose: 1,
+				course_end_date: null
+			},
+			'2026-12-27'
+		);
+		expect(info).toEqual({
+			dailyDose: 2,
+			daysLeft: 2.5,
+			isLowStock: true,
+			courseDaysLeft: null,
+			courseCompleted: false
+		});
 	});
 });

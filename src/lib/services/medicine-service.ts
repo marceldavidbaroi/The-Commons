@@ -16,7 +16,7 @@ import {
 export const MEDICINE_PAGE_SIZE = 20;
 
 export const MEDICINE_ITEM_COLS =
-	'id, name, type, purpose, quantity, unit, expiry_date, created_at, updated_at';
+	'id, name, type, purpose, quantity, unit, expiry_date, intake_mode, morning_dose, evening_dose, night_dose, instructions, course_start_date, course_end_date, last_deducted_at, created_at, updated_at';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getClient(client?: SupabaseClient<Database>): any {
@@ -30,7 +30,15 @@ function normalizeMedicineItem(row: Record<string, unknown>): MedicineItem {
 		purpose: (row.purpose as string | null) ?? null,
 		quantity: Number(row.quantity ?? 0),
 		unit: (row.unit as string) ?? 'tabs',
-		expiry_date: (row.expiry_date as string | null) ?? null
+		expiry_date: (row.expiry_date as string | null) ?? null,
+		intake_mode: row.intake_mode === 'scheduled' ? 'scheduled' : 'as_needed',
+		morning_dose: Number(row.morning_dose ?? 0),
+		evening_dose: Number(row.evening_dose ?? 0),
+		night_dose: Number(row.night_dose ?? 0),
+		instructions: (row.instructions as string | null) ?? null,
+		course_start_date: (row.course_start_date as string | null) ?? null,
+		course_end_date: (row.course_end_date as string | null) ?? null,
+		last_deducted_at: (row.last_deducted_at as string | null) ?? null
 	};
 }
 
@@ -71,7 +79,9 @@ export async function fetchMedicineItemsPage(
 	if (term) {
 		const escaped = term.replace(/[%_,]/g, '');
 		if (escaped) {
-			query = query.or(`name.ilike.%${escaped}%,purpose.ilike.%${escaped}%`);
+			query = query.or(
+				`name.ilike.%${escaped}%,purpose.ilike.%${escaped}%,instructions.ilike.%${escaped}%`
+			);
 		}
 	}
 

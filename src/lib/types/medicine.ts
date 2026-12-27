@@ -78,6 +78,16 @@ export type MedicineStatus = 'expired' | 'expiring_soon' | 'out' | 'ok';
 
 export type MedicineStatusTab = 'all' | 'expiring_soon' | 'expired' | 'out';
 
+export type MedicineIntakeMode = 'as_needed' | 'scheduled';
+
+export const MEDICINE_SLOT_HOURS = {
+	morning: 8,
+	evening: 17,
+	night: 21
+} as const;
+
+export const LOW_SUPPLY_DAYS = 3;
+
 export interface MedicineItem {
 	id: string;
 	name: string;
@@ -86,8 +96,34 @@ export interface MedicineItem {
 	quantity: number;
 	unit: string;
 	expiry_date: string | null;
+	intake_mode: MedicineIntakeMode;
+	morning_dose: number;
+	evening_dose: number;
+	night_dose: number;
+	instructions: string | null;
+	course_start_date: string | null;
+	course_end_date: string | null;
+	last_deducted_at: string | null;
 	created_at: string;
 	updated_at: string;
+}
+
+export interface PendingDeductionInfo {
+	pendingAmount: number;
+	dueSlots: number;
+	slotBreakdown: {
+		morning: number;
+		evening: number;
+		night: number;
+	};
+}
+
+export interface MedicineSupplyInfo {
+	dailyDose: number;
+	daysLeft: number;
+	isLowStock: boolean;
+	courseDaysLeft: number | null;
+	courseCompleted: boolean;
 }
 
 export interface MedicineSummary {
@@ -115,6 +151,14 @@ export interface CreateMedicineItemPayload {
 	quantity: number;
 	unit: string;
 	expiry_date?: string | null;
+	intake_mode?: MedicineIntakeMode;
+	morning_dose?: number;
+	evening_dose?: number;
+	night_dose?: number;
+	instructions?: string | null;
+	course_start_date?: string | null;
+	course_end_date?: string | null;
+	last_deducted_at?: string | null;
 }
 
 export interface UpdateMedicineItemPayload {
@@ -124,6 +168,14 @@ export interface UpdateMedicineItemPayload {
 	quantity?: number;
 	unit?: string;
 	expiry_date?: string | null;
+	intake_mode?: MedicineIntakeMode;
+	morning_dose?: number;
+	evening_dose?: number;
+	night_dose?: number;
+	instructions?: string | null;
+	course_start_date?: string | null;
+	course_end_date?: string | null;
+	last_deducted_at?: string | null;
 }
 
 export function toIsoDateString(date: Date): string {
@@ -254,4 +306,167 @@ export function getMedicineStatus(
 	}
 	if (quantity <= 0) return 'out';
 	return 'ok';
+}
+
+function roundTwo(n: number): number {
+	return Math.round(n * 100) / 100;
+}
+
+export function getDailyDose(
+	item: Pick<MedicineItem, 'morning_dose' | 'evening_dose' | 'night_dose'>
+): number {
+	return roundTwo((item.morning_dose || 0) + (item.evening_dose || 0) + (item.night_dose || 0));
+}
+
+export function formatDosePattern(
+	item: Pick<MedicineItem, 'intake_mode' | 'morning_dose' | 'evening_dose' | 'night_dose'>
+): string {
+	if (item.intake_mode !== 'scheduled') return 'As needed';
+	return `${item.morning_dose || 0}-${item.evening_dose || 0}-${item.night_dose || 0}`;
+}
+
+function parseLocalDateStart(isoDate: string): number {
+	const [y, m, d] = isoDate.split('-').map(Number);
+	return new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+}
+
+function parseLocalDateEnd(isoDate: string): number {
+	const [y, m, d] = isoDate.split('-').map(Number);
+	return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+}
+
+/**
+ * Compute pending deduction for a scheduled medicine based on Morning (08:00),
+ * Evening (17:00), and Night (21:00) local cutoff hours since last_deducted_at (or created_at).
+ */
+export function computePendingDeduction(
+	item: Pick<
+		MedicineItem,
+		| 'intake_mode'
+		| 'quantity'
+		| 'morning_dose'
+		| 'evening_dose'
+		| 'night_dose'
+		| 'course_start_date'
+		| 'course_end_date'
+		| 'last_deducted_at'
+		| 'created_at'
+	>,
+	now: Date = new Date()
+): PendingDeductionInfo {
+	const empty: PendingDeductionInfo = {
+		pendingAmount: 0,
+		dueSlots: 0,
+		slotBreakdown: { morning: 0, evening: 0, night: 0 }
+	};
+
+	if (item.intake_mode !== 'scheduled' || item.quantity <= 0) return empty;
+	const dailyDose = getDailyDose(item);
+	if (dailyDose <= 0) return empty;
+
+	const anchorIso = item.last_deducted_at ?? item.created_at;
+	const anchorTs = new Date(anchorIso).getTime();
+	if (Number.isNaN(anchorTs)) return empty;
+
+	let effectiveStart = anchorTs;
+	if (item.course_start_date && isValidIsoDate(item.course_start_date)) {
+		effectiveStart = Math.max(effectiveStart, parseLocalDateStart(item.course_start_date));
+	}
+
+	let effectiveEnd = now.getTime();
+	if (item.course_end_date && isValidIsoDate(item.course_end_date)) {
+		effectiveEnd = Math.min(effectiveEnd, parseLocalDateEnd(item.course_end_date));
+	}
+
+	if (effectiveEnd <= effectiveStart) return empty;
+
+	const startDay = new Date(effectiveStart);
+	startDay.setHours(0, 0, 0, 0);
+	const endDay = new Date(effectiveEnd);
+	endDay.setHours(0, 0, 0, 0);
+
+	const slots: Array<{ key: 'morning' | 'evening' | 'night'; hour: number; dose: number }> = [
+		{ key: 'morning', hour: MEDICINE_SLOT_HOURS.morning, dose: item.morning_dose || 0 },
+		{ key: 'evening', hour: MEDICINE_SLOT_HOURS.evening, dose: item.evening_dose || 0 },
+		{ key: 'night', hour: MEDICINE_SLOT_HOURS.night, dose: item.night_dose || 0 }
+	];
+
+	let pendingAmount = 0;
+	let dueSlots = 0;
+	const slotBreakdown = { morning: 0, evening: 0, night: 0 };
+
+	const cursor = new Date(startDay.getTime());
+	const MAX_DAYS = 365;
+	let daysChecked = 0;
+
+	while (cursor.getTime() <= endDay.getTime() && daysChecked < MAX_DAYS) {
+		for (const slot of slots) {
+			if (slot.dose <= 0) continue;
+			const slotTs = new Date(
+				cursor.getFullYear(),
+				cursor.getMonth(),
+				cursor.getDate(),
+				slot.hour,
+				0,
+				0,
+				0
+			).getTime();
+
+			if (slotTs > effectiveStart && slotTs <= effectiveEnd) {
+				pendingAmount += slot.dose;
+				dueSlots += 1;
+				slotBreakdown[slot.key] += 1;
+			}
+		}
+		cursor.setDate(cursor.getDate() + 1);
+		daysChecked += 1;
+	}
+
+	return {
+		pendingAmount: roundTwo(pendingAmount),
+		dueSlots,
+		slotBreakdown
+	};
+}
+
+/**
+ * Compute remaining days of supply and course completion status for scheduled medicines.
+ */
+export function getSupplyInfo(
+	item: Pick<
+		MedicineItem,
+		'intake_mode' | 'quantity' | 'morning_dose' | 'evening_dose' | 'night_dose' | 'course_end_date'
+	>,
+	todayIso: string = toIsoDateString(new Date())
+): MedicineSupplyInfo | null {
+	if (item.intake_mode !== 'scheduled') return null;
+	const dailyDose = getDailyDose(item);
+	if (dailyDose <= 0) return null;
+
+	const daysLeft = Math.floor((item.quantity / dailyDose) * 10) / 10;
+	const isLowStock = item.quantity > 0 && (daysLeft <= LOW_SUPPLY_DAYS || item.quantity < dailyDose);
+
+	let courseDaysLeft: number | null = null;
+	let courseCompleted = false;
+
+	if (item.course_end_date && isValidIsoDate(item.course_end_date)) {
+		if (item.course_end_date < todayIso) {
+			courseCompleted = true;
+			courseDaysLeft = 0;
+		} else {
+			const [ty, tm, td] = todayIso.split('-').map(Number);
+			const [ey, em, ed] = item.course_end_date.split('-').map(Number);
+			courseDaysLeft = Math.round(
+				(Date.UTC(ey, em - 1, ed) - Date.UTC(ty, tm - 1, td)) / 86400000
+			) + 1;
+		}
+	}
+
+	return {
+		dailyDose,
+		daysLeft,
+		isLowStock,
+		courseDaysLeft,
+		courseCompleted
+	};
 }
