@@ -126,6 +126,33 @@ export interface UpdatePantryItemPayload {
 	expiry_date?: string | null;
 }
 
+const PANTRY_DATE_FMT = new Intl.DateTimeFormat('en-US', {
+	month: 'short',
+	day: 'numeric',
+	year: 'numeric'
+});
+
+export function formatPantryDate(iso: string): string {
+	const d = new Date(iso);
+	if (Number.isNaN(d.getTime())) return '—';
+	return PANTRY_DATE_FMT.format(d);
+}
+
+export type PantryUpdatedAge = 'fresh' | 'aging' | 'stale';
+
+/**
+ * Categorize how long ago an item was updated:
+ * < 30 days -> 'fresh', 30-90 days -> 'aging', > 90 days -> 'stale'.
+ */
+export function getPantryUpdatedAge(iso: string, nowMs = Date.now()): PantryUpdatedAge {
+	const updatedMs = new Date(iso).getTime();
+	if (Number.isNaN(updatedMs)) return 'fresh';
+	const days = (nowMs - updatedMs) / (1000 * 60 * 60 * 24);
+	if (days > 90) return 'stale';
+	if (days >= 30) return 'aging';
+	return 'fresh';
+}
+
 /**
  * Derive traffic-light stock status from quantity and baseline.
  * Evaluated in order: quantity === 0 -> 'out', quantity >= baseline -> 'stocked', else 'low'.

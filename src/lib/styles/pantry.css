@@ -418,6 +418,29 @@
 	width: 138px;
 }
 
+.pantry-col-updated {
+	width: 112px;
+	white-space: nowrap;
+}
+
+.pantry-readonly-date {
+	display: inline-block;
+	padding: 4px 6px;
+	font-size: 0.8rem;
+	color: var(--text-muted);
+	white-space: nowrap;
+}
+
+.pantry-readonly-date.age-aging {
+	color: #b45309;
+	font-weight: 500;
+}
+
+.pantry-readonly-date.age-stale {
+	color: #b91c1c;
+	font-weight: 600;
+}
+
 .pantry-col-actions {
 	width: 72px;
 	text-align: right !important;

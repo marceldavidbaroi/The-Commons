@@ -3,6 +3,7 @@
 		PANTRY_ITEM_TYPES,
 		PANTRY_TYPE_INFO,
 		PANTRY_UNIT_PRESETS,
+		formatPantryDate,
 		getPantryStatus,
 		type CreatePantryItemPayload,
 		type PantryItem,
@@ -261,11 +262,11 @@
 					{#if item}
 						<div class="pantry-meta-row">
 							<span>Added</span>
-							<span>{new Date(item.created_at).toLocaleDateString()}</span>
+							<span>{formatPantryDate(item.created_at)}</span>
 						</div>
 						<div class="pantry-meta-row">
 							<span>Updated</span>
-							<span>{new Date(item.updated_at).toLocaleDateString()}</span>
+							<span>{formatPantryDate(item.updated_at)}</span>
 						</div>
 					{/if}
 				</div>

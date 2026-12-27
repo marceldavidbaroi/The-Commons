@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '$lib/types/database.types';
-import { getPantryStatus } from '$lib/types/pantry';
+import { getPantryStatus, getPantryUpdatedAge } from '$lib/types/pantry';
 import {
 	PANTRY_ITEM_COLS,
 	PANTRY_PAGE_SIZE,
@@ -35,6 +35,15 @@ describe('getPantryStatus', () => {
 		expect(getPantryStatus(5, 5)).toBe('stocked');
 		expect(getPantryStatus(6, 5)).toBe('stocked');
 		expect(getPantryStatus(2, 5)).toBe('low');
+	});
+});
+
+describe('getPantryUpdatedAge', () => {
+	it('categorizes <30d as fresh, 30-90d as aging, >90d as stale', () => {
+		const now = new Date('2026-12-27T00:00:00Z').getTime();
+		expect(getPantryUpdatedAge('2026-12-10T00:00:00Z', now)).toBe('fresh');
+		expect(getPantryUpdatedAge('2026-11-10T00:00:00Z', now)).toBe('aging');
+		expect(getPantryUpdatedAge('2026-09-01T00:00:00Z', now)).toBe('stale');
 	});
 });
 

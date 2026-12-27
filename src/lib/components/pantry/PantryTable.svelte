@@ -4,7 +4,9 @@
 		PANTRY_ITEM_TYPES,
 		PANTRY_TYPE_INFO,
 		PANTRY_UNIT_PRESETS,
+		formatPantryDate,
 		getPantryStatus,
+		getPantryUpdatedAge,
 		type PantryItem,
 		type PantryItemType,
 		type PantryStatus,
@@ -173,6 +175,7 @@
 				<th class="pantry-col-unit">Unit</th>
 				<th class="pantry-col-num">Baseline</th>
 				<th class="pantry-col-expiry">Expiry Date</th>
+				<th class="pantry-col-updated">Updated</th>
 				<th class="pantry-col-actions"></th>
 			</tr>
 		</thead>
@@ -328,6 +331,12 @@
 								{item.expiry_date ?? '—'}
 							</button>
 						{/if}
+					</td>
+
+					<td class="pantry-col-updated">
+						<span class="pantry-readonly-date age-{getPantryUpdatedAge(item.updated_at)}">
+							{formatPantryDate(item.updated_at)}
+						</span>
 					</td>
 
 					<td class="pantry-col-actions">
