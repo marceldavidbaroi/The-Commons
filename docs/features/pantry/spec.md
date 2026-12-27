@@ -10,10 +10,10 @@
 - **Navigation**: Top-level nav item `/pantry` labeled **Pantry** in `src/routes/(app)/+layout.svelte`.
 
 ### Stock-Level Color Indicator (Baseline Traffic Light)
-Each item row displays a color indicator derived from `quantity` vs `baseline`:
-- **Green (Stocked)**: `quantity >= baseline` (healthy stock)
-- **Amber (Low)**: `0 < quantity < baseline` (below baseline, needs restock soon)
+Each item row displays a color indicator derived from `quantity` vs `baseline` (evaluated in order):
 - **Red (Out of Stock)**: `quantity = 0` (empty)
+- **Green (Stocked)**: `quantity > 0` and `quantity >= baseline` (healthy stock)
+- **Amber (Low)**: `0 < quantity < baseline` (below baseline, needs restock soon)
 
 ### Single-Page Layout (2-Tier Header + Excel-Style Inline-Editable Table)
 - **Tier 1 (Header & Primary Action)**:
@@ -45,7 +45,7 @@ Each item row displays a color indicator derived from `quantity` vs `baseline`:
   - `description` (required, text)
   - `quantity` (required, number, default `1`, `>= 0`)
   - `unit` (required, text with common suggestions: `pcs`, `kg`, `g`, `L`, `ml`, `pack`, `bottle`)
-  - `baseline` (required, number, default `1`, `>= 0`)
+  - `baseline` (required, number, default `0`, `>= 0`)
   - `expiry_date` (optional, date)
 
 ---
@@ -62,14 +62,21 @@ CREATE TABLE public.pantry_items (
   description  text NOT NULL,
   quantity     numeric(10, 2) NOT NULL DEFAULT 0 CHECK (quantity >= 0),
   unit         text NOT NULL DEFAULT 'pcs',
-  baseline     numeric(10, 2) NOT NULL DEFAULT 1 CHECK (baseline >= 0),
+  baseline     numeric(10, 2) NOT NULL DEFAULT 0 CHECK (baseline >= 0),
   expiry_date  date NULL,
+  status       text GENERATED ALWAYS AS (
+    CASE
+      WHEN quantity <= 0 THEN 'out'
+      WHEN quantity >= baseline THEN 'stocked'
+      ELSE 'low'
+    END
+  ) STORED,
 
   created_at   timestamptz NOT NULL DEFAULT now(),
   updated_at   timestamptz NOT NULL DEFAULT now()
 );
 
--- Keyset pagination index (matches default list order)
+-- Single composite index for RLS + cursor pagination (no extra secondary indexes to keep writes lean)
 CREATE INDEX idx_pantry_items_user_cursor
   ON public.pantry_items (user_id, created_at DESC, id DESC);
 
@@ -125,7 +132,7 @@ SECURITY INVOKER
 AS $$
   SELECT
     COUNT(*)::bigint AS total_count,
-    COUNT(*) FILTER (WHERE quantity >= baseline)::bigint AS stocked_count,
+    COUNT(*) FILTER (WHERE quantity > 0 AND quantity >= baseline)::bigint AS stocked_count,
     COUNT(*) FILTER (WHERE quantity > 0 AND quantity < baseline)::bigint AS low_count,
     COUNT(*) FILTER (WHERE quantity = 0)::bigint AS out_count
   FROM public.pantry_items
@@ -162,7 +169,7 @@ $$;
 ## 4. Acceptance Criteria & Invariants
 
 - **RLS Isolation**: `public.pantry_items` enforces `auth.uid() = user_id` on `SELECT`, `INSERT`, `UPDATE`, and `DELETE`; users can only access and mutate their own pantry items.
-- **Traffic-Light Accuracy**: Every row's indicator is deterministically derived from `quantity` and `baseline` (`quantity >= baseline` → Green, `0 < quantity < baseline` → Amber, `quantity === 0` → Red), and `get_pantry_summary()` uses the exact same predicates in SQL.
+- **Traffic-Light Accuracy**: Every row's indicator is deterministically derived from `quantity` and `baseline` (`quantity === 0` → Red, `quantity > 0 && quantity >= baseline` → Green, `0 < quantity < baseline` → Amber), and `get_pantry_summary()` uses the exact same mutually exclusive predicates in SQL.
 - **Excel-Style Inline Editing**: Clicking any editable cell (`description`, `quantity`, `unit`, `baseline`, `expiry_date`) enters edit mode immediately; `Enter`/blur saves only on change, `Escape` reverts, and negative `quantity` or `baseline` values are rejected.
 - **Keyset & Column Discipline**: Queries use explicit column lists (no `select('*')`) and keyset pagination (`limit(20)` on `(created_at DESC, id DESC)`).
 - **Zero-Refetch CUD**: Creating, inline-editing, or deleting an item updates `pantryStore` and `summary` in memory immediately without firing a secondary list re-fetch.
