@@ -17,6 +17,7 @@
 	let drawerOpen = $state(false);
 	let showTypeGuide = $state(false);
 	let selectedItemId = $state<string | null>(null);
+	let duplicateSource = $state<MedicineItem | null>(null);
 	let errorMsg = $state<string | null>(null);
 	let searchDebounce: ReturnType<typeof setTimeout> | null = null;
 
@@ -80,17 +81,26 @@
 
 	function openCreateDrawer() {
 		selectedItemId = null;
+		duplicateSource = null;
 		drawerOpen = true;
 	}
 
 	function openDetailsDrawer(item: MedicineItem) {
 		selectedItemId = item.id;
+		duplicateSource = null;
+		drawerOpen = true;
+	}
+
+	function openDuplicateDrawer(item: MedicineItem) {
+		selectedItemId = null;
+		duplicateSource = item;
 		drawerOpen = true;
 	}
 
 	function closeDrawer() {
 		drawerOpen = false;
 		selectedItemId = null;
+		duplicateSource = null;
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
@@ -210,6 +220,7 @@
 			items={medicineStore.items}
 			onSaveCell={handleSaveCell}
 			onOpenDetails={openDetailsDrawer}
+			onDuplicate={openDuplicateDrawer}
 			onDelete={handleDelete}
 			onError={(msg) => (errorMsg = msg)}
 		/>
@@ -230,9 +241,19 @@
 </div>
 
 {#if drawerOpen}
-	{#key selectedItemId ?? 'new'}
+	{#key selectedItemId ?? (duplicateSource ? `dup-${duplicateSource.id}` : 'new')}
 		<MedicineDrawer
 			item={selectedItem}
+			initialDraft={duplicateSource
+				? {
+						name: duplicateSource.name,
+						type: duplicateSource.type,
+						purpose: duplicateSource.purpose,
+						quantity: duplicateSource.quantity,
+						unit: duplicateSource.unit,
+						expiry_date: duplicateSource.expiry_date
+					}
+				: null}
 			onClose={closeDrawer}
 			onCreate={handleCreate}
 			onUpdate={handleSaveCell}

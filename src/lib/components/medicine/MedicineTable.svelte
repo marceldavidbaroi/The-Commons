@@ -1,8 +1,12 @@
 <script lang="ts">
+	import DatePicker from '$lib/components/DatePicker.svelte';
 	import {
 		MEDICINE_ITEM_TYPES,
 		MEDICINE_TYPE_INFO,
+		formatIsoDateInput,
 		getMedicineStatus,
+		getRemainingExpiryInfo,
+		normalizeExpiryDate,
 		type MedicineItem,
 		type MedicineItemType,
 		type MedicineStatus,
@@ -15,22 +19,36 @@
 		items: MedicineItem[];
 		onSaveCell: (id: string, payload: UpdateMedicineItemPayload) => Promise<void>;
 		onOpenDetails: (item: MedicineItem) => void;
+		onDuplicate: (item: MedicineItem) => void;
 		onDelete: (id: string) => Promise<void>;
 		onError: (msg: string) => void;
 	}
 
-	let { items, onSaveCell, onOpenDetails, onDelete, onError }: Props = $props();
+	let { items, onSaveCell, onOpenDetails, onDuplicate, onDelete, onError }: Props = $props();
 
 	let editing = $state<{ id: string; field: EditableField } | null>(null);
 	let draftValue = $state('');
 	let savingId = $state<string | null>(null);
 	let confirmDeleteId = $state<string | null>(null);
+	let copiedId = $state<string | null>(null);
+	let copyTimer: ReturnType<typeof setTimeout> | null = null;
 
 	function focusNode(node: HTMLElement) {
 		node.focus();
 		if (node instanceof HTMLInputElement && node.type !== 'date') {
 			node.select();
 		}
+	}
+
+	function handleExpiryFocusOut(e: FocusEvent, item: MedicineItem) {
+		const container = e.currentTarget as HTMLElement;
+		const next = e.relatedTarget as Node | null;
+		if (next && container.contains(next)) return;
+		requestAnimationFrame(() => {
+			if (!container.contains(document.activeElement)) {
+				commitEdit(item, 'expiry_date');
+			}
+		});
 	}
 
 	function statusLabel(status: MedicineStatus): string {
@@ -88,7 +106,15 @@
 			if (rounded === item.quantity) return;
 			payload = { quantity: rounded };
 		} else if (field === 'expiry_date') {
-			const nextExpiry = raw.trim() || null;
+			const trimmed = raw.trim();
+			let nextExpiry: string | null = null;
+			if (trimmed) {
+				nextExpiry = normalizeExpiryDate(trimmed);
+				if (!nextExpiry) {
+					onError('Expiry date must be YYYY-MM or YYYY-MM-DD.');
+					return;
+				}
+			}
 			if (nextExpiry === item.expiry_date) return;
 			payload = { expiry_date: nextExpiry };
 		}
@@ -115,6 +141,19 @@
 			onError(err instanceof Error ? err.message : 'Failed to update quantity');
 		} finally {
 			savingId = null;
+		}
+	}
+
+	async function copyName(item: MedicineItem) {
+		try {
+			await navigator.clipboard.writeText(item.name);
+			copiedId = item.id;
+			if (copyTimer) clearTimeout(copyTimer);
+			copyTimer = setTimeout(() => {
+				if (copiedId === item.id) copiedId = null;
+			}, 1500);
+		} catch {
+			onError('Failed to copy medicine name.');
 		}
 	}
 
@@ -156,12 +195,14 @@
 				<th>Qty</th>
 				<th>Unit</th>
 				<th>Expiry Date</th>
+				<th>Remaining</th>
 				<th>Actions</th>
 			</tr>
 		</thead>
 		<tbody>
 			{#each items as item (item.id)}
 				{@const status = getMedicineStatus(item.expiry_date, item.quantity)}
+				{@const remaining = getRemainingExpiryInfo(item.expiry_date)}
 				{@const isBusy = savingId === item.id}
 				<tr>
 					<td>
@@ -182,13 +223,34 @@
 								onkeydown={(e) => handleInputKeydown(e, item, 'name')}
 							/>
 						{:else}
-							<button
-								type="button"
-								class="medicine-cell-btn"
-								onclick={() => startEdit(item, 'name')}
-							>
-								{item.name}
-							</button>
+							<div class="medicine-name-cell">
+								<button
+									type="button"
+									class="medicine-copy-btn"
+									class:copied={copiedId === item.id}
+									aria-label={copiedId === item.id ? `Copied ${item.name}` : `Copy ${item.name}`}
+									title={copiedId === item.id ? 'Copied!' : 'Copy name'}
+									onclick={() => copyName(item)}
+								>
+									{#if copiedId === item.id}
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<polyline points="20 6 9 17 4 12" />
+										</svg>
+									{:else}
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+											<rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+											<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+										</svg>
+									{/if}
+								</button>
+								<button
+									type="button"
+									class="medicine-cell-btn"
+									onclick={() => startEdit(item, 'name')}
+								>
+									{item.name}
+								</button>
+							</div>
 						{/if}
 					</td>
 
@@ -309,14 +371,38 @@
 
 					<td>
 						{#if editing?.id === item.id && editing.field === 'expiry_date'}
-							<input
-								use:focusNode
-								type="date"
-								class="medicine-cell-input"
-								bind:value={draftValue}
-								onblur={() => commitEdit(item, 'expiry_date')}
-								onkeydown={(e) => handleInputKeydown(e, item, 'expiry_date')}
-							/>
+							<div
+								class="medicine-expiry-cell-edit"
+								onfocusout={(e) => handleExpiryFocusOut(e, item)}
+							>
+								<input
+									use:focusNode
+									type="text"
+									inputmode="numeric"
+									maxlength="10"
+									class="medicine-cell-input medicine-expiry-cell-input"
+									placeholder="YYYY-MM(-DD)"
+									value={draftValue}
+									oninput={(e) => {
+										const input = e.currentTarget as HTMLInputElement;
+										const formatted = formatIsoDateInput(input.value, draftValue);
+										draftValue = formatted;
+										input.value = formatted;
+									}}
+									onkeydown={(e) => handleInputKeydown(e, item, 'expiry_date')}
+								/>
+								<div class="medicine-expiry-picker">
+									<DatePicker
+										bind:value={draftValue}
+										label="Expiry Date"
+										iconOnly
+										onchange={(val) => {
+											draftValue = val;
+											commitEdit(item, 'expiry_date');
+										}}
+									/>
+								</div>
+							</div>
 						{:else}
 							<button
 								type="button"
@@ -332,25 +418,62 @@
 					</td>
 
 					<td>
+						<span class="medicine-remaining medicine-remaining-{remaining.tone}">
+							{remaining.label}
+						</span>
+					</td>
+
+					<td>
 						<div class="medicine-row-actions">
 							<button
 								type="button"
-								class="medicine-icon-btn"
+								class="medicine-icon-btn duplicate"
 								disabled={isBusy}
+								aria-label="Duplicate {item.name}"
+								title="Duplicate"
+								onclick={() => onDuplicate(item)}
+							>
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+									<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+								</svg>
+							</button>
+							<button
+								type="button"
+								class="medicine-icon-btn edit"
+								disabled={isBusy}
+								aria-label="Edit {item.name}"
+								title="Edit"
 								onclick={() => onOpenDetails(item)}
 							>
-								Edit
+								<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<path d="M12 20h9" />
+									<path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z" />
+								</svg>
 							</button>
 							<button
 								type="button"
 								class="medicine-icon-btn danger"
+								class:confirming={confirmDeleteId === item.id}
 								disabled={isBusy}
+								aria-label={confirmDeleteId === item.id ? `Confirm delete ${item.name}` : `Delete ${item.name}`}
+								title={confirmDeleteId === item.id ? 'Click again to confirm delete' : 'Delete'}
 								onblur={() => {
 									if (confirmDeleteId === item.id) confirmDeleteId = null;
 								}}
 								onclick={() => handleDeleteClick(item.id)}
 							>
-								{confirmDeleteId === item.id ? 'Confirm?' : 'Delete'}
+								{#if confirmDeleteId === item.id}
+									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<polyline points="20 6 9 17 4 12" />
+									</svg>
+								{:else}
+									<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+										<path d="M3 6h18" />
+										<path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
+										<path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
+									</svg>
+								{/if}
 							</button>
 						</div>
 					</td>

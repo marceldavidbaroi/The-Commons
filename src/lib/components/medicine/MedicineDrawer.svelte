@@ -4,7 +4,9 @@
 		MEDICINE_ITEM_TYPES,
 		MEDICINE_TYPE_INFO,
 		MEDICINE_UNIT_PRESETS,
+		formatIsoDateInput,
 		getMedicineStatus,
+		normalizeExpiryDate,
 		type CreateMedicineItemPayload,
 		type MedicineItem,
 		type MedicineItemType,
@@ -14,25 +16,29 @@
 
 	interface Props {
 		item: MedicineItem | null;
+		initialDraft?: Partial<CreateMedicineItemPayload> | null;
 		onClose: () => void;
 		onCreate: (payload: CreateMedicineItemPayload) => Promise<void>;
 		onUpdate: (id: string, payload: UpdateMedicineItemPayload) => Promise<void>;
 		onDelete: (id: string) => Promise<void>;
 	}
 
-	let { item, onClose, onCreate, onUpdate, onDelete }: Props = $props();
+	let { item, initialDraft = null, onClose, onCreate, onUpdate, onDelete }: Props = $props();
 
 	const isEdit = $derived(item !== null);
 
-	// Synchronously initialized defaults (parent keys drawer by selectedItemId ?? 'new')
+	// Synchronously initialized defaults (parent keys drawer by selectedItemId / duplicateSource / 'new')
 	const init = (() => item)();
-	let name = $state(init?.name ?? '');
-	let itemType = $state<MedicineItemType>(init?.type ?? 'pill');
-	let purpose = $state(init?.purpose ?? '');
-	let quantity = $state(init ? String(init.quantity) : '1');
-	let unit = $state(init?.unit ?? MEDICINE_TYPE_INFO.pill.defaultUnit);
-	let unitManuallyEdited = $state(init !== null);
-	let expiryDate = $state(init?.expiry_date ?? '');
+	const draft = (() => initialDraft)();
+	let name = $state(init?.name ?? draft?.name ?? '');
+	let itemType = $state<MedicineItemType>(init?.type ?? draft?.type ?? 'pill');
+	let purpose = $state(init?.purpose ?? draft?.purpose ?? '');
+	let quantity = $state(
+		init ? String(init.quantity) : draft?.quantity !== undefined ? String(draft.quantity) : '1'
+	);
+	let unit = $state(init?.unit ?? draft?.unit ?? MEDICINE_TYPE_INFO.pill.defaultUnit);
+	let unitManuallyEdited = $state(init !== null || Boolean(draft?.unit));
+	let expiryDate = $state(init?.expiry_date ?? draft?.expiry_date ?? '');
 
 	let saving = $state(false);
 	let deleting = $state(false);
@@ -42,7 +48,8 @@
 	const previewStatus = $derived.by(() => {
 		const q = Number(quantity);
 		const safeQ = Number.isFinite(q) ? q : 0;
-		const exp = expiryDate.trim() || null;
+		const trimmedExp = expiryDate.trim();
+		const exp = trimmedExp ? normalizeExpiryDate(trimmedExp) : null;
 		return getMedicineStatus(exp, safeQ);
 	});
 
@@ -87,9 +94,18 @@
 			return;
 		}
 
+		const trimmedExpiry = expiryDate.trim();
+		let nextExpiry: string | null = null;
+		if (trimmedExpiry) {
+			nextExpiry = normalizeExpiryDate(trimmedExpiry);
+			if (!nextExpiry) {
+				errorMsg = 'Expiry date must be YYYY-MM or YYYY-MM-DD.';
+				return;
+			}
+		}
+
 		const roundedQty = Math.round(qtyNum * 100) / 100;
 		const nextPurpose = purpose.trim() || null;
-		const nextExpiry = expiryDate.trim() || null;
 
 		saving = true;
 		try {
@@ -257,8 +273,27 @@
 			</div>
 
 			<div class="medicine-field">
-				<span class="medicine-label">Expiry Date (Optional)</span>
-				<DatePicker bind:value={expiryDate} label="Expiry Date" placeholder="No expiry date" />
+				<label class="medicine-label" for="med-expiry">Expiry Date (Optional)</label>
+				<div class="medicine-expiry-input-wrap">
+					<input
+						id="med-expiry"
+						type="text"
+						inputmode="numeric"
+						maxlength="10"
+						class="medicine-input medicine-expiry-input"
+						placeholder="YYYY-MM or YYYY-MM-DD"
+						value={expiryDate}
+						oninput={(e) => {
+							const input = e.currentTarget as HTMLInputElement;
+							const formatted = formatIsoDateInput(input.value, expiryDate);
+							expiryDate = formatted;
+							input.value = formatted;
+						}}
+					/>
+					<div class="medicine-expiry-picker">
+						<DatePicker bind:value={expiryDate} label="Expiry Date" iconOnly />
+					</div>
+				</div>
 			</div>
 
 			<div class="medicine-meta-box">

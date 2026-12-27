@@ -5,11 +5,13 @@
 		value = $bindable(''),
 		label = 'Date',
 		placeholder = 'Select date...',
+		iconOnly = false,
 		onchange
 	} = $props<{
 		value?: string;
 		label?: string;
 		placeholder?: string;
+		iconOnly?: boolean;
 		onchange?: (val: string) => void;
 	}>();
 
@@ -78,24 +80,32 @@
 	const dayHeaders = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 	$effect(() => {
-		if (value) {
+		if (value && /^\d{4}-\d{2}/.test(value)) {
 			const parts = value.split('-');
-			if (parts.length === 3) {
-				const y = parseInt(parts[0], 10);
-				const m = parseInt(parts[1], 10) - 1;
-				if (!isNaN(y) && !isNaN(m)) {
-					viewYear = y;
-					viewMonth = m;
-				}
+			const y = parseInt(parts[0], 10);
+			const m = parseInt(parts[1], 10) - 1;
+			if (!isNaN(y) && !isNaN(m) && m >= 0 && m <= 11) {
+				viewYear = y;
+				viewMonth = m;
 			}
 		}
 	});
 
 	function formatDisplayDate(dateStr: string): string {
-		if (!dateStr) return '';
+		if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '';
 		const parts = dateStr.split('-');
-		if (parts.length !== 3) return dateStr;
-		const date = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+		const y = parseInt(parts[0], 10);
+		const m = parseInt(parts[1], 10) - 1;
+		const d = parseInt(parts[2], 10);
+		const date = new Date(y, m, d);
+		if (
+			Number.isNaN(date.getTime()) ||
+			date.getFullYear() !== y ||
+			date.getMonth() !== m ||
+			date.getDate() !== d
+		) {
+			return '';
+		}
 		
 		const today = new Date();
 		today.setHours(0, 0, 0, 0);
@@ -251,13 +261,15 @@
 	<button
 		type="button"
 		class="date-trigger"
+		class:icon-only={iconOnly}
 		class:active={isOpen}
 		class:has-value={!!value}
 		bind:this={triggerEl}
 		onclick={toggleOpen}
 		aria-haspopup="dialog"
 		aria-expanded={isOpen}
-		aria-label={`${label}: ${value ? formatDisplayDate(value) : placeholder}`}
+		aria-label={`${label}: ${formatDisplayDate(value) || placeholder}`}
+		title={iconOnly ? label : undefined}
 	>
 		<svg class="date-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
 			<rect x="3" y="4" width="18" height="18" rx="2" />
@@ -265,7 +277,9 @@
 			<line x1="8" y1="2" x2="8" y2="6" />
 			<line x1="3" y1="10" x2="21" y2="10" />
 		</svg>
-		<span class="date-text">{value ? formatDisplayDate(value) : placeholder}</span>
+		{#if !iconOnly}
+			<span class="date-text">{formatDisplayDate(value) || placeholder}</span>
+		{/if}
 	</button>
 
 	<!-- Calendar Dropdown Popover -->
