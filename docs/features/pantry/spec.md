@@ -23,11 +23,14 @@ Each item row displays a color indicator derived from `quantity` vs `baseline` (
   - Single horizontal row (`ListFilter variant="inline"`) with:
     - Inline **Search** (filters by `description`)
     - **Status Tabs** with server-aggregated counts: `All (N) | Out (N) | Low (N) | Stocked (N)`
+    - **Type Filter** dropdown (`All types` or `food`, `spices`, `produce`, `paper`, `cleaning`, `pest`, `personal`, `other`)
+    - **`? Types` Guide Button** toggling a compact reference panel showing each type and what it covers
     - **Loaded / Total** count (`ListFilterCount`)
 - **Excel-Style Inline-Editable Table**:
   - Compact rows (38px–48px height, no outer page padding, no blur effects) with columns:
     - **Status**: Color dot/bar (`Green` / `Amber` / `Red`) + compact label/tooltip
     - **Description**: Item name & details (e.g., `"Basmati Rice — 5kg bag"` or `"Olive Oil"`)
+    - **Type**: `pantry_item_type` enum (`food`, `spices`, `produce`, `paper`, `cleaning`, `pest`, `personal`, `other`)
     - **Quantity**: Numeric value (e.g., `2`, `0.5`)
     - **Unit**: Quantity unit (e.g., `kg`, `g`, `L`, `pcs`, `bottle`, `pack`)
     - **Baseline**: Minimum desired stock level (same unit)
@@ -39,8 +42,8 @@ Each item row displays a color indicator derived from `quantity` vs `baseline` (
     - Updates persist immediately via `updatePantryItem(id, { [field]: value })` and update the row + summary counts in store state with zero refetch.
   - Bottom `Load More` button (keyset cursor pagination, 20 rows per batch).
 
-### Quick Create Modal (`+ Add Item`)
-- Opens synchronously with zero cascading `$effect` delays.
+### Slide-Over Side Dialog (`+ Add Item` & Item Details)
+- Opens synchronously on the right with zero cascading `$effect` delays for both creating a new item and viewing/editing full item details (plus delete).
 - Fields:
   - `description` (required, text)
   - `quantity` (required, number, default `1`, `>= 0`)
@@ -52,14 +55,19 @@ Each item row displays a color indicator derived from `quantity` vs `baseline` (
 
 ## 2. Data & Schema
 
-### Table: `public.pantry_items`
+### Table: `public.pantry_items` & Enum `public.pantry_item_type`
 
 ```sql
+CREATE TYPE public.pantry_item_type AS ENUM (
+  'food', 'spices', 'produce', 'paper', 'cleaning', 'pest', 'personal', 'other'
+);
+
 CREATE TABLE public.pantry_items (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id      uuid NOT NULL DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
 
   description  text NOT NULL,
+  type         public.pantry_item_type NOT NULL DEFAULT 'food',
   quantity     numeric(10, 2) NOT NULL DEFAULT 0 CHECK (quantity >= 0),
   unit         text NOT NULL DEFAULT 'pcs',
   baseline     numeric(10, 2) NOT NULL DEFAULT 0 CHECK (baseline >= 0),
@@ -161,7 +169,7 @@ $$;
 | **Route** | `src/routes/(app)/pantry/+page.svelte` | 2-tier header, unified toolbar, table wrapper, add-item modal |
 | **Nav** | `src/routes/(app)/+layout.svelte` | Add `/pantry` entry to `navItems` |
 | **Components** | `src/lib/components/pantry/PantryTable.svelte` | Dense Excel-like table with click-to-edit cells and baseline traffic-light indicator |
-| **Components** | `src/lib/components/pantry/PantryItemModal.svelte` | Synchronous creation modal (`description`, `quantity`, `unit`, `baseline`, optional `expiry_date`) |
+| **Components** | `src/lib/components/pantry/PantryDrawer.svelte` | Synchronous slide-over side dialog for creating items and viewing/editing full details |
 | **Styles** | `src/lib/styles/pantry.css` | Flat, high-density table & inline-cell input styles matching app tokens (no blur effects) |
 
 ---

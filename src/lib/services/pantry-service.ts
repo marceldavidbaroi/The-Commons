@@ -13,7 +13,7 @@ import type {
 export const PANTRY_PAGE_SIZE = 20;
 
 export const PANTRY_ITEM_COLS =
-	'id, description, quantity, unit, baseline, expiry_date, created_at, updated_at';
+	'id, description, type, quantity, unit, baseline, expiry_date, created_at, updated_at';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getClient(client?: SupabaseClient<Database>): any {
@@ -23,6 +23,7 @@ function getClient(client?: SupabaseClient<Database>): any {
 function normalizePantryItem(row: Record<string, unknown>): PantryItem {
 	return {
 		...(row as unknown as PantryItem),
+		type: (row.type as PantryItem['type']) ?? 'food',
 		quantity: Number(row.quantity ?? 0),
 		baseline: Number(row.baseline ?? 0),
 		expiry_date: (row.expiry_date as string | null) ?? null
@@ -47,6 +48,10 @@ export async function fetchPantryItemsPage(
 
 	if (filters.statusTab && filters.statusTab !== 'all') {
 		query = query.eq('status', filters.statusTab);
+	}
+
+	if (filters.type && filters.type !== 'all') {
+		query = query.eq('type', filters.type);
 	}
 
 	const term = filters.search?.trim();

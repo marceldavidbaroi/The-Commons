@@ -4,6 +4,7 @@ import {
 	type PantryCursor,
 	type PantryFilters,
 	type PantryItem,
+	type PantryItemType,
 	type PantryStatus,
 	type PantryStatusTab,
 	type PantrySummary,
@@ -54,11 +55,13 @@ class PantryStore {
 	// Filters
 	search = $state('');
 	statusTab = $state<PantryStatusTab>('all');
+	typeFilter = $state<PantryItemType | 'all'>('all');
 
 	private currentFilters(): PantryFilters {
 		return {
 			search: this.search,
-			statusTab: this.statusTab
+			statusTab: this.statusTab,
+			type: this.typeFilter
 		};
 	}
 
@@ -67,6 +70,9 @@ class PantryStore {
 			this.statusTab !== 'all' &&
 			getPantryStatus(item.quantity, item.baseline) !== this.statusTab
 		) {
+			return false;
+		}
+		if (this.typeFilter !== 'all' && item.type !== this.typeFilter) {
 			return false;
 		}
 		const q = this.search.trim().toLowerCase();

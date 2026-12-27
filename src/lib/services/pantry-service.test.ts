@@ -72,12 +72,13 @@ describe('pantry-service', () => {
 		const mockClient = { from: vi.fn(() => chain) } as unknown as SupabaseClient<Database>;
 
 		await fetchPantryItemsPage(
-			{ statusTab: 'low', search: 'rice' },
+			{ statusTab: 'low', search: 'rice', type: 'food' },
 			{ created_at: '2026-12-26T00:00:00Z', id: 'abc' },
 			mockClient
 		);
 
 		expect(chain.eq).toHaveBeenCalledWith('status', 'low');
+		expect(chain.eq).toHaveBeenCalledWith('type', 'food');
 		expect(chain.ilike).toHaveBeenCalledWith('description', '%rice%');
 		expect(chain.or).toHaveBeenCalledWith(
 			'created_at.lt.2026-12-26T00:00:00Z,and(created_at.eq.2026-12-26T00:00:00Z,id.lt.abc)'
