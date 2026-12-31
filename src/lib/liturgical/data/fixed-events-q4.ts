@@ -153,7 +153,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'সুসমাচার লেখক সাধু লূক',
 		one_liner_en: 'Physician and author of the third Gospel and the Acts of the Apostles.',
 		one_liner_bn: 'চিকিৎসক ও তৃতীয় সুসমাচার এবং প্রেরিতদের কার্যবিবরণের রচয়িতা।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'ST_LUKE'
 	},
 	'10-19': [
 		{
@@ -215,7 +216,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু শিমোন ও যিহূদা থদ্দেয়',
 		one_liner_en: 'Two Apostles venerated together as faithful witnesses to the Risen Lord.',
 		one_liner_bn: 'পুনরুত্থিত প্রভুর বিশ্বস্ত সাক্ষী দুই প্রেরিতের পর্ব।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'SIMON_AND_JUDE'
 	},
 	'11-01': {
 		dateKey: '11-01',
@@ -225,7 +227,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'সকল সাধু-সাধ্বীর মহাপর্ব',
 		one_liner_en: 'Honors all known and unknown saints rejoicing in the beatific vision.',
 		one_liner_bn: 'স্বর্গীয় আনন্দে বিরাজমান জানা-অজানা সকল সাধুদের মহাপর্ব।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'ALL_SAINTS'
 	},
 	'11-02': {
 		dateKey: '11-02',
@@ -235,7 +238,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'সকল মৃত বিশ্বাসীদের স্মরণ দিবস',
 		one_liner_en: 'Prayer for all the departed souls awaiting purification and eternal rest.',
 		one_liner_bn: 'সকল মৃত আত্মার চিরশান্তি ও মুক্তির জন্য প্রার্থনার দিন।',
-		prayer_slug: 'act-of-contrition'
+		prayer_slug: 'act-of-contrition',
+		lectionary_key: 'ALL_SOULS'
 	},
 	'11-03': {
 		dateKey: '11-03',
@@ -265,7 +269,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'লাতেরান মহাগির্জার উৎসর্গ পর্ব',
 		one_liner_en: 'Feast of the cathedral church of the Bishop of Rome, mother of all churches.',
 		one_liner_bn: 'সকল গির্জার জননী রোমের লাতেরান মহাগির্জার উৎসর্গ পর্ব।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'LATERAN_BASILICA'
 	},
 	'11-10': {
 		dateKey: '11-10',
@@ -419,7 +424,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু আন্দ্রিয়',
 		one_liner_en: 'First-called Apostle and brother of Simon Peter.',
 		one_liner_bn: 'প্রথম আহ্বূত প্রেরিত এবং সাধু পিতরের ভ্রাতা।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'ST_ANDREW'
 	},
 	'12-03': {
 		dateKey: '12-03',
@@ -469,7 +475,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'ধন্যা কুমারী মারিয়ার নিষ্কলঙ্ক গর্ভধারণ',
 		one_liner_en: 'Mary was preserved free from all stain of original sin from her conception.',
 		one_liner_bn: 'গর্ভধারণের প্রথম মুহূর্ত থেকেই আদিপাপ মুক্ত মা মারিয়ার মহাপর্ব।',
-		prayer_slug: 'salve-regina'
+		prayer_slug: 'salve-regina',
+		lectionary_key: 'IMMACULATE_CONCEPTION'
 	},
 	'12-09': {
 		dateKey: '12-09',
@@ -509,7 +516,8 @@ export const FIXED_EVENTS_Q4: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'গুয়াদালুপের মা মারিয়া',
 		one_liner_en: 'Patroness of the Americas who appeared on Tepeyac Hill in 1531.',
 		one_liner_bn: 'আমেরিকার রক্ষাকর্ত্রী ও করুণাময়ী জননী মা মারিয়া।',
-		prayer_slug: 'hail-mary'
+		prayer_slug: 'hail-mary',
+		lectionary_key: 'OUR_LADY_OF_GUADALUPE'
 	},
 	'12-13': {
 		dateKey: '12-13',

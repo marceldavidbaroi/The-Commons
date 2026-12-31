@@ -9,7 +9,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু থোমা',
 		one_liner_en: 'Proclaimed “My Lord and my God!” and brought the Gospel to India.',
 		one_liner_bn: 'ভারতবর্ষে সুসমাচার আনয়নকারী প্রেরিত সাধু থোমা।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'ST_THOMAS'
 	},
 	'07-04': {
 		dateKey: '07-04',
@@ -129,7 +130,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'সাধ্বী মারিয়া মাগ্দালেনা',
 		one_liner_en: 'Apostle to the Apostles, first witness to the Risen Lord.',
 		one_liner_bn: 'পুনরুত্থিত প্রভুর প্রথম সাক্ষী ও প্রেরিতদের প্রেরিতা।',
-		prayer_slug: 'salve-regina'
+		prayer_slug: 'salve-regina',
+		lectionary_key: 'MARY_MAGDALENE'
 	},
 	'07-23': {
 		dateKey: '07-23',
@@ -159,7 +161,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু যাকোব (বড়)',
 		one_liner_en: 'Son of Zebedee and the first of the Twelve Apostles to suffer martyrdom.',
 		one_liner_bn: 'জেবেদিয়ের পুত্র ও দ্বাদশ প্রেরিতদের মধ্যে প্রথম শহীদ।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'ST_JAMES'
 	},
 	'07-26': {
 		dateKey: '07-26',
@@ -261,7 +264,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রভুর রূপান্তর পর্ব',
 		one_liner_en: 'Jesus reveals His divine glory on Mount Tabor before Peter, James, and John.',
 		one_liner_bn: 'তাবোর পর্বতে শিষ্যদের সামনে যিশুর ঐশ্বরিক মহিমা প্রকাশ।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'TRANSFIGURATION'
 	},
 	'08-07': [
 		{
@@ -313,7 +317,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'যাজক-সেবক ও শহীদ সাধু লরেন্স',
 		one_liner_en: 'Roman deacon who declared the poor to be the true treasures of the Church.',
 		one_liner_bn: 'রোমের সেবক যিনি দরিদ্রদের মণ্ডলীর প্রকৃত সম্পদ বলেছিলেন।',
-		prayer_slug: 'morning-offering'
+		prayer_slug: 'morning-offering',
+		lectionary_key: 'ST_LAWRENCE'
 	},
 	'08-11': {
 		dateKey: '08-11',
@@ -363,7 +368,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'ধন্যা কুমারী মারিয়ার স্বর্গারোহণ',
 		one_liner_en: 'Mary was taken up body and soul into the glory of heaven.',
 		one_liner_bn: 'মা মারিয়ার সশরীরে ও সাত্মায় স্বর্গে উন্নীত হওয়ার মহাপর্ব।',
-		prayer_slug: 'salve-regina'
+		prayer_slug: 'salve-regina',
+		lectionary_key: 'ASSUMPTION'
 	},
 	'08-16': {
 		dateKey: '08-16',
@@ -433,7 +439,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু বার্থোলোমিউ',
 		one_liner_en: 'Identified with Nathanael, “an Israelite without guile.”',
 		one_liner_bn: 'নিষ্কপট ইস্রায়েলীয় নথনেল রূপে পরিচিত প্রেরিত।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'ST_BARTHOLOMEW'
 	},
 	'08-25': [
 		{
@@ -505,7 +512,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'ধন্যা কুমারী মারিয়ার জন্মোৎসব',
 		one_liner_en: 'Honors the birth of Mary, dawn of our salvation.',
 		one_liner_bn: 'মুক্তির উষালগ্ন মা মারিয়ার জন্মের আনন্দময় পর্ব।',
-		prayer_slug: 'hail-mary'
+		prayer_slug: 'hail-mary',
+		lectionary_key: 'NATIVITY_OF_MARY'
 	},
 	'09-09': {
 		dateKey: '09-09',
@@ -545,7 +553,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'পবিত্র ক্রুশের মহিমা প্রকাশ পর্ব',
 		one_liner_en: 'Honors the Cross as the instrument of Christ’s victory over sin and death.',
 		one_liner_bn: 'পাপ ও মৃত্যুর উপর খ্রিস্টের বিজয়ের প্রতীক পবিত্র ক্রুশের বন্দনা।',
-		prayer_slug: 'act-of-contrition'
+		prayer_slug: 'act-of-contrition',
+		lectionary_key: 'EXALTATION_OF_CROSS'
 	},
 	'09-15': {
 		dateKey: '09-15',
@@ -617,7 +626,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত ও সুসমাচার লেখক সাধু মথি',
 		one_liner_en: 'Tax collector called by Jesus who authored the first Gospel.',
 		one_liner_bn: 'যিশুর আহ্বানে সাড়া দেওয়া করসংগ্রাহক ও প্রথম সুসমাচার লেখক।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'ST_MATTHEW'
 	},
 	'09-23': {
 		dateKey: '09-23',
@@ -679,7 +689,8 @@ export const FIXED_EVENTS_Q3: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রধান স্বর্গদূত সাধু মিখাইল, গাব্রিয়েল ও রাফায়েল',
 		one_liner_en: 'Celebrates the three named Archangels who serve God’s saving plan.',
 		one_liner_bn: 'ঈশ্বরের পরিত্রাণ পরিকল্পনার সেবক তিন প্রধান স্বর্গদূতের পর্ব।',
-		prayer_slug: 'angelus'
+		prayer_slug: 'angelus',
+		lectionary_key: 'ARCHANGELS'
 	},
 	'09-30': {
 		dateKey: '09-30',

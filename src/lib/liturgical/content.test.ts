@@ -4,6 +4,7 @@ import { FIXED_EVENTS } from './data/fixed-events';
 import { LECTIONARY, getReadings } from './data/lectionary';
 import { PRAYERS, LIBRARY_CATEGORIES, getPrayer, getSeasonGuide } from './content';
 import { getLiturgicalDay, getSeasonBoundaries, addDays } from './engine';
+import { formatCitationBangla } from './utils';
 
 describe('Liturgical Content & Data — Phase 2A', () => {
 	it('defines all 7 seasons with valid study guides', () => {
@@ -141,5 +142,221 @@ describe('Liturgical Content & Data — Phase 2A', () => {
 			expect(stop.period).toBeDefined();
 			expect(stop.title_bn.length).toBeGreaterThan(0);
 		}
+	});
+
+	it('resolves all seasonal weekdays across 2025–2027 with valid Bangla citations (Phase 1G)', () => {
+		const seasonalSeasons = new Set(['advent', 'christmas', 'lent', 'triduum', 'easter']);
+		for (const year of [2025, 2026, 2027]) {
+			let cur = `${year}-01-01`;
+			while (cur.startsWith(String(year))) {
+				const day = getLiturgicalDay(cur, {
+					fixedEvents: FIXED_EVENTS,
+					lectionary: LECTIONARY
+				});
+				if (seasonalSeasons.has(day.season)) {
+					expect(
+						day.readings,
+						`Missing seasonal readings for ${cur} (${day.lectionaryKey})`
+					).toBeDefined();
+					expect(day.readings!.first.length).toBeGreaterThan(0);
+					expect(day.readings!.psalm.length).toBeGreaterThan(0);
+					expect(day.readings!.gospel.length).toBeGreaterThan(0);
+
+					for (const ref of [
+						day.readings!.first,
+						day.readings!.psalm,
+						day.readings!.second,
+						day.readings!.gospel
+					]) {
+						if (!ref) continue;
+						const bn = formatCitationBangla(ref);
+						expect(bn, `Unmapped English book code in "${ref}" -> "${bn}"`).not.toMatch(
+							/^([০-৯]?\s*[A-Za-z]{2,})/
+						);
+					}
+				}
+				cur = addDays(cur, 1);
+			}
+		}
+	});
+
+	it('resolves all Ordinary Time Year I weekdays (Weeks 1–34 & 2025/2027) with valid Bangla citations (Phase 2G)', () => {
+		const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+		let count = 0;
+		for (let week = 1; week <= 34; week++) {
+			for (const d of days) {
+				const key = `ORD_${week}_${d}_I`;
+				const ref = getReadings(key);
+				expect(ref, `Missing key ${key}`).toBeDefined();
+				expect(ref!.first.length).toBeGreaterThan(0);
+				expect(ref!.psalm.length).toBeGreaterThan(0);
+				expect(ref!.gospel.length).toBeGreaterThan(0);
+				for (const cite of [ref!.first, ref!.psalm, ref!.gospel]) {
+					const bn = formatCitationBangla(cite);
+					expect(bn, `Unmapped English book code in "${cite}" -> "${bn}"`).not.toMatch(
+						/^([০-৯]?\s*[A-Za-z]{2,})/
+					);
+				}
+				count++;
+			}
+		}
+		expect(count).toBe(204);
+
+		for (const year of [2025, 2027]) {
+			let cur = `${year}-01-01`;
+			while (cur.startsWith(String(year))) {
+				const day = getLiturgicalDay(cur, {
+					fixedEvents: FIXED_EVENTS,
+					lectionary: LECTIONARY
+				});
+				if (day.season === 'ordinary_1' || day.season === 'ordinary_2') {
+					expect(
+						day.readings,
+						`Missing Ordinary Time Year I readings for ${cur} (${day.lectionaryKey})`
+					).toBeDefined();
+				}
+				cur = addDays(cur, 1);
+			}
+		}
+	});
+
+	it('resolves all Ordinary Time Year II weekdays (Weeks 1–34 & 2026) with valid Bangla citations (Phase 3G)', () => {
+		const days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+		let count = 0;
+		for (let week = 1; week <= 34; week++) {
+			for (const d of days) {
+				const key = `ORD_${week}_${d}_II`;
+				const ref = getReadings(key);
+				expect(ref, `Missing key ${key}`).toBeDefined();
+				expect(ref!.first.length).toBeGreaterThan(0);
+				expect(ref!.psalm.length).toBeGreaterThan(0);
+				expect(ref!.gospel.length).toBeGreaterThan(0);
+				for (const cite of [ref!.first, ref!.psalm, ref!.gospel]) {
+					const bn = formatCitationBangla(cite);
+					expect(bn, `Unmapped English book code in "${cite}" -> "${bn}"`).not.toMatch(
+						/^([০-৯]?\s*[A-Za-z]{2,})/
+					);
+				}
+				count++;
+			}
+		}
+		expect(count).toBe(204);
+
+		for (const year of [2026, 2028]) {
+			let cur = `${year}-01-01`;
+			while (cur.startsWith(String(year))) {
+				const day = getLiturgicalDay(cur, {
+					fixedEvents: FIXED_EVENTS,
+					lectionary: LECTIONARY
+				});
+				if (day.season === 'ordinary_1' || day.season === 'ordinary_2') {
+					expect(
+						day.readings,
+						`Missing Ordinary Time Year II readings for ${cur} (${day.lectionaryKey})`
+					).toBeDefined();
+				}
+				cur = addDays(cur, 1);
+			}
+		}
+	});
+
+	it('resolves all fixed-event lectionary_key references and feast readings with valid Bangla citations (Phase 4E)', () => {
+		const allEvents = Object.values(FIXED_EVENTS).flatMap((val) =>
+			Array.isArray(val) ? val : [val]
+		);
+		const keyedEvents = allEvents.filter((ev) => Boolean(ev.lectionary_key));
+		expect(keyedEvents.length).toBe(35);
+
+		for (const ev of keyedEvents) {
+			const key = ev.lectionary_key!;
+			const ref = getReadings(key);
+			expect(ref, `Missing LECTIONARY entry for ${ev.dateKey} (${key})`).toBeDefined();
+			expect(ref!.first.length).toBeGreaterThan(0);
+			expect(ref!.psalm.length).toBeGreaterThan(0);
+			expect(ref!.gospel.length).toBeGreaterThan(0);
+
+			for (const cite of [ref!.first, ref!.psalm, ref!.second, ref!.gospel]) {
+				if (!cite) continue;
+				const bn = formatCitationBangla(cite);
+				expect(bn, `Unmapped English book code in "${cite}" -> "${bn}"`).not.toMatch(
+					/^([০-৯]?\s*[A-Za-z]{2,})/
+				);
+			}
+		}
+
+		// Spot-check fixed Solemnities & Feasts through getLiturgicalDay
+		const feastDates: Array<[string, string]> = [
+			['2026-01-25', 'CONVERSION_OF_PAUL'],
+			['2026-02-02', 'PRESENTATION_OF_LORD'],
+			['2026-03-19', 'ST_JOSEPH'],
+			['2026-03-25', 'ANNUNCIATION'],
+			['2026-06-24', 'NATIVITY_JOHN_BAPTIST'],
+			['2026-06-29', 'PETER_AND_PAUL'],
+			['2026-08-15', 'ASSUMPTION'],
+			['2026-11-01', 'ALL_SAINTS'],
+			['2026-11-02', 'ALL_SOULS'],
+			['2026-12-08', 'IMMACULATE_CONCEPTION']
+		];
+		for (const [iso, expectedKey] of feastDates) {
+			const day = getLiturgicalDay(iso, {
+				fixedEvents: FIXED_EVENTS,
+				lectionary: LECTIONARY
+			});
+			expect(day.lectionaryKey, `Unexpected key for ${iso}`).toBe(expectedKey);
+			expect(day.readings, `Missing readings for ${iso} (${expectedKey})`).toBeDefined();
+		}
+	});
+
+	it('resolves valid readings for 100% of days across 2025–2030 and maps every LECTIONARY citation to Bangla (Phase 5A)', () => {
+		const missingDays: string[] = [];
+		let totalDays = 0;
+
+		for (let year = 2025; year <= 2030; year++) {
+			let cur = `${year}-01-01`;
+			while (cur.startsWith(String(year))) {
+				totalDays++;
+				const day = getLiturgicalDay(cur, {
+					fixedEvents: FIXED_EVENTS,
+					lectionary: LECTIONARY
+				});
+				if (
+					!day.readings ||
+					!day.readings.first.trim() ||
+					!day.readings.psalm.trim() ||
+					!day.readings.gospel.trim()
+				) {
+					missingDays.push(`${cur} (${day.season} W${day.seasonWeek} / ${day.lectionaryKey})`);
+				}
+				cur = addDays(cur, 1);
+			}
+		}
+
+		expect(totalDays).toBe(2191); // 6 years including leap year 2028
+		expect(missingDays, `Missing readings:\n${missingDays.join('\n')}`).toEqual([]);
+
+		// Every FIXED_EVENTS lectionary_key must exist in LECTIONARY
+		const missingFixedKeys: string[] = [];
+		for (const val of Object.values(FIXED_EVENTS)) {
+			const list = Array.isArray(val) ? val : [val];
+			for (const ev of list) {
+				if (ev.lectionary_key && !getReadings(ev.lectionary_key)) {
+					missingFixedKeys.push(`${ev.dateKey}: ${ev.lectionary_key}`);
+				}
+			}
+		}
+		expect(missingFixedKeys).toEqual([]);
+
+		// Every citation in the entire LECTIONARY must map to a Catholic Bengali book name
+		const unmappedCitations: string[] = [];
+		for (const [key, ref] of Object.entries(LECTIONARY)) {
+			for (const cite of [ref.first, ref.psalm, ref.second, ref.gospel]) {
+				if (!cite) continue;
+				const bn = formatCitationBangla(cite);
+				if (/^([০-৯]?\s*[A-Za-z]{2,})/.test(bn)) {
+					unmappedCitations.push(`${key}: "${cite}" -> "${bn}"`);
+				}
+			}
+		}
+		expect(unmappedCitations).toEqual([]);
 	});
 });

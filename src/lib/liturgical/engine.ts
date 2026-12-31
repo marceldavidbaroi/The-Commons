@@ -28,12 +28,12 @@ export const RANK_WEIGHT: Record<LiturgicalRank, number> = {
 };
 
 const ROSARY_BY_DOW: Record<number, RosaryMystery> = {
-	0: { type: 'glorious', name_en: 'Glorious Mysteries', name_bn: 'মহিমান্বিত নিগূঢ়তত্ত্ব' },
+	0: { type: 'glorious', name_en: 'Glorious Mysteries', name_bn: 'গৌরবময় নিগূঢ়তত্ত্ব' },
 	1: { type: 'joyful', name_en: 'Joyful Mysteries', name_bn: 'আনন্দময় নিগূঢ়তত্ত্ব' },
-	2: { type: 'sorrowful', name_en: 'Sorrowful Mysteries', name_bn: 'দুঃখময় নিগূঢ়তত্ত্ব' },
-	3: { type: 'glorious', name_en: 'Glorious Mysteries', name_bn: 'মহিমান্বিত নিগূঢ়তত্ত্ব' },
-	4: { type: 'luminous', name_en: 'Luminous Mysteries', name_bn: 'আলোকময় নিগূঢ়তত্ত্ব' },
-	5: { type: 'sorrowful', name_en: 'Sorrowful Mysteries', name_bn: 'দুঃখময় নিগূঢ়তত্ত্ব' },
+	2: { type: 'sorrowful', name_en: 'Sorrowful Mysteries', name_bn: 'শোকময় নিগূঢ়তত্ত্ব' },
+	3: { type: 'glorious', name_en: 'Glorious Mysteries', name_bn: 'গৌরবময় নিগূঢ়তত্ত্ব' },
+	4: { type: 'luminous', name_en: 'Luminous Mysteries', name_bn: 'জ্যোতির্ময় নিগূঢ়তত্ত্ব' },
+	5: { type: 'sorrowful', name_en: 'Sorrowful Mysteries', name_bn: 'শোকময় নিগূঢ়তত্ত্ব' },
 	6: { type: 'joyful', name_en: 'Joyful Mysteries', name_bn: 'আনন্দময় নিগূঢ়তত্ত্ব' }
 };
 
@@ -200,8 +200,13 @@ export function getWeekdayCycle(calendarYear: number): WeekdayCycle {
 	return calendarYear % 2 === 1 ? 'I' : 'II';
 }
 
-export function getRosaryMystery(dayOfWeek: number): RosaryMystery {
-	return ROSARY_BY_DOW[((dayOfWeek % 7) + 7) % 7];
+export function getRosaryMystery(dayOfWeek: number, season?: SeasonId): RosaryMystery {
+	const dow = ((dayOfWeek % 7) + 7) % 7;
+	if (dow === 0 && season) {
+		if (season === 'advent' || season === 'christmas') return ROSARY_BY_DOW[1];
+		if (season === 'lent' || season === 'triduum') return ROSARY_BY_DOW[2];
+	}
+	return ROSARY_BY_DOW[dow];
 }
 
 // ---------------------------------------------------------------------------
@@ -746,9 +751,8 @@ export function getLiturgicalDay(isoDate: string, options?: EngineOptions): Litu
 	const liturgicalYear = getLiturgicalYear(isoDate, boundaries);
 	const sundayCycle = getSundayCycle(liturgicalYear);
 	const weekdayCycle = getWeekdayCycle(year);
-	const rosary = getRosaryMystery(dayOfWeek);
-
 	const { season, seasonWeek } = resolveSeasonAndWeek(isoDate, boundaries);
+	const rosary = getRosaryMystery(dayOfWeek, season);
 	const { candidate: temporalCandidate, lectionaryKey: temporalKey } = buildTemporalCelebration(
 		isoDate,
 		season,

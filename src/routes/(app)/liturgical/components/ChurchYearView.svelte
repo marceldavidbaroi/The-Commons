@@ -17,10 +17,6 @@
 		getLocalTodayIso,
 		renderLiturgicalMarkdown
 	} from '$lib/liturgical/utils';
-	import {
-		addSeasonToFlashcards,
-		saveLiturgicalFlashcard
-	} from '$lib/liturgical/flashcard-adapter';
 	import type {
 		FixedEvent,
 		LiturgicalColor,
@@ -190,51 +186,17 @@
 	let selectedItem = $state<SelectedYearItem | null>(
 		initialGuide ? { kind: 'season', seasonId: todayDay.season, guide: initialGuide } : null
 	);
-	let flashcardSaved = $state(false);
-	let isSavingFlashcard = $state(false);
 
 	function selectSeason(seasonId: SeasonId) {
 		expandedSeasons[seasonId] = !expandedSeasons[seasonId];
 		const guide = SEASON_GUIDES[SEASONS[seasonId].study_slug];
 		if (guide) {
 			selectedItem = { kind: 'season', seasonId, guide };
-			flashcardSaved = false;
 		}
 	}
 
 	function selectFeast(feast: FeastNode) {
 		selectedItem = { kind: 'feast', ...feast };
-		flashcardSaved = false;
-	}
-
-	async function handleSaveFlashcard() {
-		if (!selectedItem || isSavingFlashcard) return;
-		isSavingFlashcard = true;
-		flashcardSaved = true;
-		try {
-			if (selectedItem.kind === 'season') {
-				await addSeasonToFlashcards(SEASONS[selectedItem.seasonId]);
-			} else {
-				const lines = [
-					selectedItem.title_bn,
-					`Vestment: ${selectedItem.color}`,
-					selectedItem.summary_en,
-					selectedItem.summary_bn
-				].filter(Boolean);
-				await saveLiturgicalFlashcard({
-					front: `${selectedItem.title_en} (${formatShortDate(selectedItem.isoDate)} • ${selectedItem.rankLabel})`,
-					back: lines.join('\n'),
-					tags: ['liturgical', 'feast', selectedItem.seasonId]
-				});
-			}
-			setTimeout(() => {
-				flashcardSaved = false;
-			}, 2000);
-		} catch {
-			flashcardSaved = false;
-		} finally {
-			isSavingFlashcard = false;
-		}
 	}
 
 	function inspectFeastDay(isoDate: string) {
@@ -320,14 +282,6 @@
 						<p class="reader-title-bn" lang="bn">{selectedItem.guide.title_bn}</p>
 					{/if}
 				</div>
-				<button
-					type="button"
-					class="flashcard-btn"
-					class:saved={flashcardSaved}
-					onclick={handleSaveFlashcard}
-				>
-					{flashcardSaved ? 'Saved ✓' : '+ Add to Flashcards'}
-				</button>
 			</header>
 			<div class="reader-body markdown-body">
 				{@html renderLiturgicalMarkdown(selectedItem.guide.body, { stripLeadingH1: true })}
@@ -345,8 +299,8 @@
 						<p class="reader-title-bn" lang="bn">{selectedItem.title_bn}</p>
 					{/if}
 				</div>
-				<div class="reader-actions">
-					{#if onSelectDay}
+				{#if onSelectDay}
+					<div class="reader-actions">
 						<button
 							type="button"
 							class="inspect-btn"
@@ -355,16 +309,8 @@
 						>
 							Inspect Day
 						</button>
-					{/if}
-					<button
-						type="button"
-						class="flashcard-btn"
-						class:saved={flashcardSaved}
-						onclick={handleSaveFlashcard}
-					>
-						{flashcardSaved ? 'Saved ✓' : '+ Add to Flashcards'}
-					</button>
-				</div>
+					</div>
+				{/if}
 			</header>
 			<div class="reader-body">
 				<p class="feast-summary">{selectedItem.summary_en}</p>
@@ -600,8 +546,7 @@
 		flex-shrink: 0;
 	}
 
-	.inspect-btn,
-	.flashcard-btn {
+	.inspect-btn {
 		padding: 0.38rem 0.7rem;
 		font-size: 0.78rem;
 		font-weight: 600;
@@ -618,17 +563,6 @@
 
 	.inspect-btn:hover {
 		background: #f7f5f0;
-	}
-
-	.flashcard-btn {
-		background: var(--text-primary, #1c1917);
-		border: 1px solid var(--text-primary, #1c1917);
-		color: #fffdfa;
-	}
-
-	.flashcard-btn.saved {
-		background: #1e6b52;
-		border-color: #1e6b52;
 	}
 
 	.reader-body {

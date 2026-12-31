@@ -124,6 +124,16 @@ describe('Liturgical Engine — Phase 1', () => {
 			expect(getRosaryMystery(5).type).toBe('sorrowful'); // Fri
 			expect(getRosaryMystery(6).type).toBe('joyful');   // Sat
 		});
+
+		it('applies seasonal Sunday Rosary overrides and Bhokti Puspo Bengali names', () => {
+			expect(getRosaryMystery(0, 'advent').type).toBe('joyful');
+			expect(getRosaryMystery(0, 'christmas').type).toBe('joyful');
+			expect(getRosaryMystery(0, 'lent').type).toBe('sorrowful');
+			expect(getRosaryMystery(0, 'ordinary_2').type).toBe('glorious');
+			expect(getRosaryMystery(0).name_bn).toBe('গৌরবময় নিগূঢ়তত্ত্ব');
+			expect(getRosaryMystery(2).name_bn).toBe('শোকময় নিগূঢ়তত্ত্ব');
+			expect(getRosaryMystery(4).name_bn).toBe('জ্যোতির্ময় নিগূঢ়তত্ত্ব');
+		});
 	});
 
 	describe('Season Transitions, Rose Sundays & Week Numbers', () => {

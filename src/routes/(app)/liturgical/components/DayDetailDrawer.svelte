@@ -8,22 +8,17 @@
 		getBibleSearchUrl,
 		renderLiturgicalMarkdown
 	} from '$lib/liturgical/utils';
-	import { addLiturgicalDayToFlashcards } from '$lib/liturgical/flashcard-adapter';
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 
 	interface Props {
 		day: LiturgicalDay | null;
 		onClose: () => void;
-		onAddFlashcard?: (day: LiturgicalDay) => Promise<void> | void;
 	}
 
-	let { day, onClose, onAddFlashcard }: Props = $props();
+	let { day, onClose }: Props = $props();
 
 	let copiedKey = $state<string | null>(null);
 	let prayerOpen = $state(false);
-	let flashcardSaved = $state(false);
-	let isSavingFlashcard = $state(false);
-	let flashcardError = $state<string | null>(null);
 
 	const seasonMeta = $derived(day ? SEASONS[day.season] : null);
 	const accentHex = $derived(day ? VESTMENT_COLOR_HEX[day.celebration.color] : '#1E6B52');
@@ -92,28 +87,6 @@
 		}
 	}
 
-	async function handleAddFlashcard() {
-		if (!day || isSavingFlashcard) return;
-		isSavingFlashcard = true;
-		flashcardError = null;
-		flashcardSaved = true;
-		try {
-			if (onAddFlashcard) {
-				await onAddFlashcard(day);
-			} else {
-				await addLiturgicalDayToFlashcards(day);
-			}
-			setTimeout(() => {
-				flashcardSaved = false;
-			}, 2000);
-		} catch (err) {
-			flashcardSaved = false;
-			flashcardError = err instanceof Error ? err.message : 'Failed to save flashcard';
-		} finally {
-			isSavingFlashcard = false;
-		}
-	}
-
 	function handleKeydown(e: KeyboardEvent) {
 		if (day && e.key === 'Escape') {
 			onClose();
@@ -163,33 +136,10 @@
 		</div>
 
 		<div class="drawer-body">
-			<!-- Summary -->
-			<section class="drawer-section">
-				<h3 class="section-label">Summary</h3>
-				<p class="summary-en">
-					{day.celebration.one_liner_en ?? seasonMeta.theme_en}
-				</p>
-				<p class="summary-bn" lang="bn">
-					{day.celebration.one_liner_bn ?? seasonMeta.theme_bn}
-				</p>
-
-				{#if day.displaced.length > 0}
-					<div class="displaced-box">
-						<span class="displaced-label">Commemorated / Displaced:</span>
-						{#each day.displaced as item (item.id)}
-							<div class="displaced-item">
-								<span>{item.title_en}</span>
-								<span class="displaced-bn" lang="bn">({item.title_bn})</span>
-							</div>
-						{/each}
-					</div>
-				{/if}
-			</section>
-
-			<!-- Lectionary Readings -->
+			<!-- 1. Today's Readings -->
 			<section class="drawer-section">
 				<h3 class="section-label">
-					Lectionary Readings <span class="section-label-bn" lang="bn">(পাঠমালা)</span>
+					1. Today's Readings <span class="section-label-bn" lang="bn">(পাঠমালা)</span>
 				</h3>
 				{#if readingRows.length > 0}
 					<div class="readings-list">
@@ -225,22 +175,15 @@
 					</div>
 				{:else}
 					<p class="no-readings">
-						Weekday citation key: <code>{day.lectionaryKey}</code>.
-						<a
-							href="https://bible.usccb.org/daily-bible-reading"
-							target="_blank"
-							rel="noopener noreferrer"
-							class="inline-link"
-						>
-							Look up on USCCB &nearr;
-						</a>
+						Daily readings are not yet added for this weekday.
 					</p>
 				{/if}
 			</section>
 
-			<!-- Collapsible Bilingual Prayer -->
+			<!-- 2. Daily Prayer -->
 			{#if linkedPrayer}
 				<section class="drawer-section">
+					<h3 class="section-label">2. Daily Prayer</h3>
 					<button
 						type="button"
 						class="prayer-toggle"
@@ -248,7 +191,7 @@
 						onclick={() => (prayerOpen = !prayerOpen)}
 					>
 						<span>
-							Prayer: <strong>{linkedPrayer.title_en}</strong>
+							<strong>{linkedPrayer.title_en}</strong>
 							<span lang="bn" class="prayer-toggle-bn">({linkedPrayer.title_bn})</span>
 						</span>
 						<span class="chevron">{prayerOpen ? '▾' : '▸'}</span>
@@ -261,23 +204,30 @@
 					{/if}
 				</section>
 			{/if}
-		</div>
 
-		<footer class="drawer-footer">
-			<a href="/liturgical" class="footer-link" onclick={onClose}>
-				Open Full Calendar &rarr;
-			</a>
-			<button
-				type="button"
-				class="flashcard-btn"
-				class:saved={flashcardSaved}
-				disabled={isSavingFlashcard}
-				title={flashcardError ?? 'Save to Liturgical Companion deck'}
-				onclick={handleAddFlashcard}
-			>
-				{flashcardSaved ? 'Saved ✓' : flashcardError ? 'Retry Save' : '+ Add to Flashcards'}
-			</button>
-		</footer>
+			<!-- 3. About Today -->
+			<section class="drawer-section">
+				<h3 class="section-label">{linkedPrayer ? '3.' : '2.'} About Today</h3>
+				<p class="summary-en">
+					{day.celebration.one_liner_en ?? seasonMeta.theme_en}
+				</p>
+				<p class="summary-bn" lang="bn">
+					{day.celebration.one_liner_bn ?? seasonMeta.theme_bn}
+				</p>
+
+				{#if day.displaced.length > 0}
+					<div class="displaced-box">
+						<span class="displaced-label">Also commemorated today:</span>
+						{#each day.displaced as item (item.id)}
+							<div class="displaced-item">
+								<span>{item.title_en}</span>
+								<span class="displaced-bn" lang="bn">({item.title_bn})</span>
+							</div>
+						{/each}
+					</div>
+				{/if}
+			</section>
+		</div>
 	</aside>
 {/if}
 
@@ -294,7 +244,7 @@
 		top: 0;
 		right: 0;
 		bottom: 0;
-		width: min(100vw, 440px);
+		width: min(100vw, 600px);
 		background-color: #fffdfa;
 		border-left: 4px solid var(--vestment-accent);
 		z-index: 61;
@@ -308,7 +258,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.85rem 1.15rem;
+		padding: 0.9rem clamp(1.1rem, 3vw, 1.5rem);
 		border-bottom: 1px solid #e7e2d8;
 	}
 
@@ -346,7 +296,7 @@
 	}
 
 	.drawer-hero {
-		padding: 0.9rem 1.15rem;
+		padding: 1rem clamp(1.1rem, 3vw, 1.5rem);
 		background-color: #f7f5f0;
 		border-bottom: 1px solid #e7e2d8;
 	}
@@ -388,15 +338,19 @@
 		margin-top: 0.55rem;
 		font-size: 0.75rem;
 		color: #57524b;
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.35rem;
 	}
 
 	.drawer-body {
 		flex: 1;
 		overflow-y: auto;
-		padding: 1rem 1.15rem;
+		padding: 1.15rem clamp(1.1rem, 3vw, 1.5rem);
 		display: flex;
 		flex-direction: column;
-		gap: 1.1rem;
+		gap: 1.25rem;
 	}
 
 	.drawer-section {
@@ -530,13 +484,6 @@
 		color: #6b655e;
 	}
 
-	.inline-link {
-		color: var(--vestment-accent);
-		font-weight: 500;
-		text-decoration: none;
-		margin-left: 0.25rem;
-	}
-
 	.prayer-toggle {
 		width: 100%;
 		display: flex;
@@ -582,44 +529,5 @@
 
 	.prayer-content :global(p) {
 		margin: 0.35rem 0;
-	}
-
-	.drawer-footer {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-		padding: 0.75rem 1.15rem;
-		border-top: 1px solid #e7e2d8;
-		background-color: #f7f5f0;
-	}
-
-	.footer-link {
-		font-size: 0.75rem;
-		font-weight: 600;
-		color: #57524b;
-		text-decoration: none;
-	}
-
-	.footer-link:hover {
-		color: #1f1d1a;
-		text-decoration: underline;
-	}
-
-	.flashcard-btn {
-		height: 32px;
-		padding: 0 0.85rem;
-		border-radius: 6px;
-		border: 1px solid var(--vestment-accent);
-		background-color: var(--vestment-accent);
-		color: #fff;
-		font-size: 0.8125rem;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.flashcard-btn.saved {
-		background-color: #1e6b52;
-		border-color: #1e6b52;
 	}
 </style>

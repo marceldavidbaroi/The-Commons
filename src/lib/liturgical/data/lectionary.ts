@@ -1,4 +1,8 @@
 import type { ReadingRef } from '../types';
+import { LECTIONARY_SEASONAL } from './lectionary-seasonal';
+import { LECTIONARY_ORDINARY_I } from './lectionary-ordinary-1';
+import { LECTIONARY_ORDINARY_II } from './lectionary-ordinary-2';
+import { LECTIONARY_FEASTS } from './lectionary-feasts';
 
 /**
  * Lectionary citation lookup map (references only, no full Scripture text).
@@ -324,7 +328,12 @@ export const LECTIONARY: Record<string, ReadingRef> = {
 
 	ORD_33_SUN_A: { first: 'Prov 31:10-13, 19-20, 30-31', psalm: 'Ps 128:1-5', second: '1 Thess 5:1-6', gospel: 'Matt 25:14-30' },
 	ORD_33_SUN_B: { first: 'Dan 12:1-3', psalm: 'Ps 16:5, 8-11', second: 'Heb 10:11-14, 18', gospel: 'Mark 13:24-32' },
-	ORD_33_SUN_C: { first: 'Mal 3:19-20a', psalm: 'Ps 98:5-9', second: '2 Thess 3:7-12', gospel: 'Luke 21:5-19' }
+	ORD_33_SUN_C: { first: 'Mal 3:19-20a', psalm: 'Ps 98:5-9', second: '2 Thess 3:7-12', gospel: 'Luke 21:5-19' },
+
+	...LECTIONARY_SEASONAL,
+	...LECTIONARY_ORDINARY_I,
+	...LECTIONARY_ORDINARY_II,
+	...LECTIONARY_FEASTS
 };
 
 export function getReadings(lectionaryKey: string): ReadingRef | undefined {

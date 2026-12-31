@@ -72,10 +72,14 @@
 
 	<div class="lit-meta-row">
 		<div class="lit-pills">
-			<span class="lit-pill">
+			<a
+				href="/liturgical?tab=library&cat=basics&entry=rosary-mysteries"
+				class="lit-pill lit-pill-link"
+				onclick={(e) => e.stopPropagation()}
+			>
 				Rosary: {todayDay.rosary.name_en}
 				<span class="lit-pill-bn" lang="bn">({todayDay.rosary.name_bn})</span>
-			</span>
+			</a>
 			{#if todayDay.readings?.gospel}
 				<span class="lit-pill lit-pill-gospel">
 					Gospel: {todayDay.readings.gospel}
@@ -212,6 +216,15 @@
 		border-radius: 4px;
 		background-color: #f5f2eb;
 		color: #4a453e;
+	}
+
+	.lit-pill-link {
+		text-decoration: none;
+	}
+
+	.lit-pill-link:hover {
+		background-color: #ece7dc;
+		text-decoration: underline;
 	}
 
 	.lit-pill-bn {

@@ -132,7 +132,8 @@ export const FIXED_EVENTS_Q1: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু পৌলের মনপরিবর্তন পর্ব',
 		one_liner_en: 'Commemorates Saul’s encounter with the Risen Christ on the road to Damascus.',
 		one_liner_bn: 'দামেস্কের পথে পুনরুত্থিত খ্রিস্টের সাথে সাধু পৌলের সাক্ষাৎ স্মরণ।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'CONVERSION_OF_PAUL'
 	},
 	'01-26': {
 		dateKey: '01-26',
@@ -182,7 +183,8 @@ export const FIXED_EVENTS_Q1: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রভুর মন্দিরে উৎসর্গ পর্ব',
 		one_liner_en: 'Forty days after Christmas, Jesus is presented in the Temple (Candlemas).',
 		one_liner_bn: 'বড়দিনের চল্লিশ দিন পর যিশুকে মন্দিরে উৎসর্গ করার পর্ব।',
-		prayer_slug: 'morning-offering'
+		prayer_slug: 'morning-offering',
+		lectionary_key: 'PRESENTATION_OF_LORD'
 	},
 	'02-03': [
 		{
@@ -306,7 +308,8 @@ export const FIXED_EVENTS_Q1: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু পিতরের আসন পর্ব',
 		one_liner_en: 'Celebrates the unity of the Church founded upon Saint Peter.',
 		one_liner_bn: 'সাধু পিতরের উপর প্রতিষ্ঠিত মণ্ডলীর ঐক্য উদযাপন।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'CHAIR_OF_PETER'
 	},
 	'02-23': {
 		dateKey: '02-23',
@@ -396,7 +399,8 @@ export const FIXED_EVENTS_Q1: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'ধন্যা কুমারী মারিয়ার স্বামী সাধু যোসেফ',
 		one_liner_en: 'Patron of the Universal Church, foster-father of Jesus.',
 		one_liner_bn: 'সর্বজনীন মণ্ডলীর রক্ষক ও যিশুর পালকপিতা।',
-		prayer_slug: 'morning-offering'
+		prayer_slug: 'morning-offering',
+		lectionary_key: 'ST_JOSEPH'
 	},
 	'03-23': {
 		dateKey: '03-23',
@@ -416,6 +420,7 @@ export const FIXED_EVENTS_Q1: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রভুর মঙ্গলবাণী পর্ব',
 		one_liner_en: 'The Angel Gabriel announces to Mary that she will conceive the Son of God.',
 		one_liner_bn: 'দূত গাব্রিয়েল মারিয়াকে ঈশ্বরপুত্রের জন্মের মঙ্গলবাণী শোনান।',
-		prayer_slug: 'angelus'
+		prayer_slug: 'angelus',
+		lectionary_key: 'ANNUNCIATION'
 	}
 };

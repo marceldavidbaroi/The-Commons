@@ -16,6 +16,10 @@
 
 	const todayIso = getLocalTodayIso();
 	const todayParts = parseIsoDate(todayIso);
+	const todayDay = getLiturgicalDay(todayIso, {
+		fixedEvents: FIXED_EVENTS,
+		lectionary: LECTIONARY
+	});
 	const initialParams = browser ? new URLSearchParams(window.location.search) : null;
 
 	function parseInitialTab(): ActiveTab {
@@ -125,10 +129,13 @@
 		viewYear = todayParts.year;
 		viewMonth = todayParts.month;
 		activeTab = 'calendar';
-		selectedDay = getLiturgicalDay(todayIso, {
-			fixedEvents: FIXED_EVENTS,
-			lectionary: LECTIONARY
-		});
+		selectedDay = todayDay;
+	}
+
+	function openTodaysRosary() {
+		activeTab = 'library';
+		libraryCategory = 'basics';
+		libraryEntrySlug = 'rosary-mysteries';
 	}
 </script>
 
@@ -146,6 +153,15 @@
 			</span>
 		</div>
 		<div class="header-actions">
+			<button
+				type="button"
+				class="rosary-today-btn"
+				onclick={openTodaysRosary}
+				title="Open today's Rosary mysteries guide"
+			>
+				Rosary: {todayDay.rosary.name_en}
+				<span lang="bn">({todayDay.rosary.name_bn})</span>
+			</button>
 			<button type="button" class="today-btn" onclick={jumpToToday}>
 				Today
 			</button>
@@ -315,6 +331,21 @@
 
 	.today-btn:hover {
 		background: #f7f5f0;
+	}
+
+	.rosary-today-btn {
+		padding: 0.34rem 0.65rem;
+		font-size: 0.78rem;
+		font-weight: 500;
+		border-radius: 6px;
+		background: #f5f2eb;
+		border: 1px solid var(--border-subtle, #e5e0d5);
+		color: var(--text-primary, #1c1917);
+		cursor: pointer;
+	}
+
+	.rosary-today-btn:hover {
+		background: #ece7dc;
 	}
 
 	.tier-toolbar {

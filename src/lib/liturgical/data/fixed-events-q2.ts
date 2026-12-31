@@ -111,7 +111,8 @@ export const FIXED_EVENTS_Q2: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'সুসমাচার লেখক সাধু মার্ক',
 		one_liner_en: 'Author of the second Gospel and companion of Saints Peter and Paul.',
 		one_liner_bn: 'দ্বিতীয় সুসমাচারের রচয়িতা ও সাধু পিতরের সহচর।',
-		prayer_slug: 'regina-caeli'
+		prayer_slug: 'regina-caeli',
+		lectionary_key: 'ST_MARK'
 	},
 	'04-28': [
 		{
@@ -183,7 +184,8 @@ export const FIXED_EVENTS_Q2: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু ফিলিপ ও যাকোব',
 		one_liner_en: 'Two Apostles who proclaimed the Gospel and sealed their faith in martyrdom.',
 		one_liner_bn: 'দুই প্রেরিত যাঁরা সুসমাচার প্রচার ও শহীদত্ব বরণ করেছিলেন।',
-		prayer_slug: 'regina-caeli'
+		prayer_slug: 'regina-caeli',
+		lectionary_key: 'PHILIP_AND_JAMES'
 	},
 	'05-10': {
 		dateKey: '05-10',
@@ -235,7 +237,8 @@ export const FIXED_EVENTS_Q2: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু মথিয়',
 		one_liner_en: 'Chosen to take the place of Judas among the Twelve Apostles.',
 		one_liner_bn: 'দ্বাদশ প্রেরিতদের মধ্যে যিহূদার স্থানে মনোনীত প্রেরিত।',
-		prayer_slug: 'regina-caeli'
+		prayer_slug: 'regina-caeli',
+		lectionary_key: 'ST_MATTHIAS'
 	},
 	'05-18': {
 		dateKey: '05-18',
@@ -347,7 +350,8 @@ export const FIXED_EVENTS_Q2: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'ধন্যা কুমারী মারিয়ার এলিজাবেথ দর্শন',
 		one_liner_en: 'Mary visits Elizabeth and proclaims the Magnificat.',
 		one_liner_bn: 'মা মারিয়ার এলিজাবেথের গৃহে গমন ও মাগনিফিকাত স্তুতিগীত।',
-		prayer_slug: 'hail-mary'
+		prayer_slug: 'hail-mary',
+		lectionary_key: 'VISITATION'
 	},
 	'06-01': {
 		dateKey: '06-01',
@@ -479,7 +483,8 @@ export const FIXED_EVENTS_Q2: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'সাধু যোহন দীক্ষাদাতার জন্মোৎসব',
 		one_liner_en: 'Celebrates the birth of the Precursor who prepared the way for Christ.',
 		one_liner_bn: 'খ্রিস্টের পথ প্রস্তুতকারী অগ্রদূত যোহনের জন্মের মহাপর্ব।',
-		prayer_slug: 'glory-be'
+		prayer_slug: 'glory-be',
+		lectionary_key: 'NATIVITY_JOHN_BAPTIST'
 	},
 	'06-27': {
 		dateKey: '06-27',
@@ -509,7 +514,8 @@ export const FIXED_EVENTS_Q2: Record<string, FixedEvent | FixedEvent[]> = {
 		title_bn: 'প্রেরিত সাধু পিতর ও পৌল',
 		one_liner_en: 'Twin pillars of the Church in Rome, martyred under Nero.',
 		one_liner_bn: 'রোম মণ্ডলীর দুই স্তম্ভ ও খ্রিস্টের বিশ্বস্ত শহীদ।',
-		prayer_slug: 'our-father'
+		prayer_slug: 'our-father',
+		lectionary_key: 'PETER_AND_PAUL'
 	},
 	'06-30': {
 		dateKey: '06-30',
