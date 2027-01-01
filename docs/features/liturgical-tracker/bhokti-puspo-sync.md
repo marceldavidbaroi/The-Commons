@@ -95,13 +95,13 @@ Example stanza (`angelus.md`):
 
 | Done | Slug | English Title | Bangla Title (`title_bn`) | `source_en` | `source_bn` |
 | :---: | --- | --- | --- | --- | --- |
-| [ ] | `morning-offering` | Morning Offering | প্রভাতী উৎসর্গ | Traditional Catholic / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
-| [ ] | `guardian-angel` | Prayer to My Guardian Angel | রক্ষক দূতের প্রার্থনা | Compendium of the CCC (Common Prayers) | ভক্তিপুষ্প (CBCB) |
-| [ ] | `grace-before-after-meals` | Grace Before and After Meals | খাবারের আগে ও পরের প্রার্থনা | Compendium of the CCC / Book of Blessings | ভক্তিপুষ্প (CBCB) |
-| [ ] | `acts-of-faith-hope-charity` | Acts of Faith, Hope, and Charity | বিশ্বাস, আশা ও ভালোবাসার স্তব | Compendium of the CCC (Common Prayers) | ভক্তিপুষ্প (CBCB) |
-| [ ] | `examination-of-conscience` | Evening Examination of Conscience | সান্ধ্য আত্মপরীক্ষা | Traditional Catholic / USCCB | ভক্তিপুষ্প (CBCB) |
-| [ ] | `spiritual-communion` | Act of Spiritual Communion | আধ্যাত্মিক খ্রিস্টপ্রসাদ গ্রহণ | Traditional Catholic (St. Alphonsus Liguori) | ভক্তিপুষ্প (CBCB) |
-| [ ] | `anima-christi` | Anima Christi (Soul of Christ) | খ্রিস্টের আত্মা (আনিমা খ্রিস্তি) | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
+| [x] | `morning-offering` | Morning Offering | প্রভাতী উৎসর্গ | Traditional Catholic / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
+| [x] | `guardian-angel` | Prayer to My Guardian Angel | রক্ষক দূতের প্রার্থনা | Compendium of the CCC (Common Prayers) | ভক্তিপুষ্প (CBCB) |
+| [x] | `grace-before-after-meals` | Grace Before and After Meals | খাবারের আগে ও পরের প্রার্থনা | Compendium of the CCC / Book of Blessings | ভক্তিপুষ্প (CBCB) |
+| [x] | `acts-of-faith-hope-charity` | Acts of Faith, Hope, and Charity | বিশ্বাস, আশা ও ভালোবাসার স্তব | Compendium of the CCC (Common Prayers) | ভক্তিপুষ্প (CBCB) |
+| [x] | `examination-of-conscience` | Evening Examination of Conscience | সান্ধ্য আত্মপরীক্ষা | Traditional Catholic / USCCB | ভক্তিপুষ্প (CBCB) |
+| [x] | `spiritual-communion` | Act of Spiritual Communion | আধ্যাত্মিক খ্রিস্টপ্রসাদ গ্রহণ | Traditional Catholic (St. Alphonsus Liguori) | ভক্তিপুষ্প (CBCB) |
+| [x] | `anima-christi` | Anima Christi (Soul of Christ) | খ্রিস্টের আত্মা (আনিমা খ্রিস্তি) | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
 
 ## Phase 3 — Marian & Rosary Prayers (6)
 

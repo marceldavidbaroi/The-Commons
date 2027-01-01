@@ -6,6 +6,11 @@ category: daily
 slot: night
 summary_en: A brief five-step review of the day before night prayer or the Sacrament of Reconciliation.
 summary_bn: নৈশ প্রার্থনা বা মিলন-সংস্কারের (পাপস্বীকার) আগে দিনের সংক্ষিপ্ত পাঁচ-ধাপের আত্মপরীক্ষা।
+about_en: Shaping a nightly review in the tradition of St. Ignatius of Loyola’s Daily Examen, the Examination of Conscience begins with gratitude before reviewing faults and forming a concrete resolution (CCC 1454). It is commonly prayed before Night Prayer (Compline) and in preparation for the Sacrament of Reconciliation.
+about_bn: সাধু ইগনাতিয়ুস লয়োলার দৈনিক আত্মপরীক্ষার ঐতিহ্যে গঠিত এই পাঁচ-ধাপের প্রার্থনা প্রথমে ঈশ্বরকে ধন্যবাদ জানিয়ে তারপর নিজের ভুলত্রুটি পর্যালোচনা ও আগামীকালের সংকল্প নিতে সাহায্য করে (CCC 1454)। এটি সাধারণত রাতের ঘুমের আগে ও মিলন-সংস্কার (পাপস্বীকার) গ্রহণের প্রস্তুতি হিসেবে পাঠ করা হয়।
+source_en: Traditional Catholic / USCCB
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English
@@ -16,7 +21,10 @@ summary_bn: নৈশ প্রার্থনা বা মিলন-সংস�
 4. **Express Sorrow:** Ask forgiveness sincerely (follow with the Act of Contrition).
 5. **Resolve for Tomorrow:** Choose one concrete step of mercy, patience, or fidelity for tomorrow.
 
-*Closing:* Lord, watch over us as we sleep; forgive what we have done wrong today, and renew our hearts for tomorrow. Amen.
+**Closing:**
+Lord, watch over us as we sleep;
+forgive what we have done wrong today,
+and renew our hearts for tomorrow. Amen.
 
 ### বাংলা (Bengali)
 
@@ -26,4 +34,7 @@ summary_bn: নৈশ প্রার্থনা বা মিলন-সংস�
 ৪. **অনুতাপ করো:** আন্তরিকভাবে ক্ষমা প্রার্থনা করো (এরপর অনুতাপ-প্রার্থনা বলো)।
 ৫. **আগামীকালের সংকল্প:** আগামীকালের জন্য ক্ষমা, ধৈর্য বা বিশ্বস্ততার একটি নির্দিষ্ট পদক্ষেপ ঠিক করো।
 
-*সমাপ্তি:* হে প্রভু, আমাদের ঘুমের মধ্যে আমাদের রক্ষা করো; আজকের সকল ভুল ক্ষমা করো এবং আগামীকালের জন্য আমাদের হৃদয়কে নবায়ন করো। আমেন।
+**সমাপ্তি:**
+হে প্রভু, আমাদের ঘুমের মধ্যে আমাদের রক্ষা করো;
+আজকের সকল ভুল ক্ষমা করো
+এবং আগামীকালের জন্য আমাদের হৃদয়কে নবায়ন করো। আমেন।
