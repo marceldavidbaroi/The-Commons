@@ -17,12 +17,27 @@
 2. **পবিত্র বাইবেল — নতুন নিয়ম (CBCB)** — For Scripture canticles (*Benedictus, Magnificat, Nunc Dimittis*) when not printed verbatim in *ভক্তিপুষ্প*.
 
 ### Frontmatter Citation Fields (To Add Per Phase)
-Add these optional metadata fields to each prayer `.md` file so the UI can show clean source attribution:
+Add these optional metadata fields to each prayer `.md` file so the UI can show clean source attribution and a separate explanation popover:
 ```yaml
 source_en: Compendium of the CCC (Common Prayers)
 source_bn: ভক্তিপুষ্প (CBCB)
+about_en: Concise explanation of origin, meaning, significance, and when/why it is prayed.
+about_bn: প্রার্থনার উৎপত্তি, অর্থ, তাৎপর্য এবং কখন/কেন এটি পাঠ করা হয় তার সংক্ষিপ্ত ব্যাখ্যা।
 ```
 *(Until verified verbatim against the printed book, note `status_bn: draft` or `status_bn: verified` as each phase is completed.)*
+
+### Explanation Sources (`about_en` / `about_bn`)
+- **Catechism of the Catholic Church (CCC) & Compendium** — Official meaning and teaching for core prayers (*Our Father, Hail Mary, Glory Be, Creeds, Contrition, Guardian Angel*).
+- **General Instruction of the Liturgy of the Hours (GILH) & Scripture** — Liturgical role and biblical context for *Benedictus* (Luke 1), *Magnificat* (Luke 1), *Nunc Dimittis* (Luke 2), *Te Deum*, and *O Antiphons*.
+- **Vatican / USCCB / *Enchiridion Indulgentiarum* notes** — Historical origin and devotion context for *Angelus, Regina Caeli, Salve Regina, Memorare, Divine Mercy Chaplet, Anima Christi, St. Michael, Stations of the Cross,* and Litanies.
+- ***ভক্তিপুষ্প* (CBCB)** — Bangladeshi Catholic context and terminology (draft until verified against the printed book).
+
+### Info (`i`) Button & Floating Menu Spec
+- Place a compact **`i` button** on each prayer item in **both** `DayDetailDrawer` and the `/faith/daily-prayer` browser page.
+- Clicking `i` opens a **floating popover/menu** (solid background, subtle border and shadow — no `backdrop-blur`) showing the prayer's **significance, origin, meaning, and when/why to pray it**, plus its source citation.
+- **Defaults to Bangla (`bn`)** with an inline **`বাংলা | English`** toggle inside the popover.
+- Accessible with `aria-label`, `aria-expanded`, click-outside close, and `Escape` close.
+- Keeps the main prayer reading area clean and uncluttered.
 
 ---
 
@@ -124,8 +139,9 @@ Example stanza (`angelus.md`):
 
 ## Workflow Per Phase
 1. Verify/paste exact **English** wording (if aligning to a specific edition) and exact **Bangla** text from *ভক্তিপুষ্প*.
-2. Update `title_bn`, `summary_bn`, `### English`, `### বাংলা (Bengali)`, and add `source_en` / `source_bn` to each `.md` file in that phase, following the **Prayer Formatting & Line-Break Standard** above.
-3. Add `source_en` / `source_bn` parsing to `src/lib/liturgical/content/index.ts` and render a subtle source citation line in the prayer view / drawer.
-4. Visually check each updated prayer in `DayDetailDrawer` (both `বাংলা` and `English` toggles) to confirm separate lines, stanza gaps, and clean source attribution.
-5. Run `npx vitest run src/lib/liturgical/content.test.ts` to verify structure and CBCB terminology checks pass.
-6. Check off completed items above.
+2. Update `title_bn`, `summary_bn`, `### English`, `### বাংলা (Bengali)`, `source_en` / `source_bn`, and `about_en` / `about_bn` (significance, reason, meaning) in each `.md` file in that phase, following the **Prayer Formatting & Line-Break Standard** above.
+3. Add `source_en`, `source_bn`, `about_en`, and `about_bn` parsing to `src/lib/liturgical/content/index.ts`.
+4. Render the subtle source citation line and the **`i` button floating popover** (defaulting to Bangla with a `বাংলা | English` toggle) in both `DayDetailDrawer` and `/faith/daily-prayer`.
+5. Visually check each updated prayer in `DayDetailDrawer` (both `বাংলা` and `English` toggles) to confirm separate lines, stanza gaps, clean source attribution, and popover readability.
+6. Run `npx vitest run src/lib/liturgical/content.test.ts` to verify structure and CBCB terminology checks pass.
+7. Check off completed items above.

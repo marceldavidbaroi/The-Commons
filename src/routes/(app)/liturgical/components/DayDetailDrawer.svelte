@@ -15,6 +15,7 @@
 	} from '$lib/liturgical/utils';
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 	import ExternalLinksHelp from './ExternalLinksHelp.svelte';
+	import PrayerInfoButton from './PrayerInfoButton.svelte';
 
 	interface Props {
 		day: LiturgicalDay | null;
@@ -451,15 +452,18 @@
 							<div class="special-prayers">
 								{#each specialPrayers as sp (sp.slug)}
 									{@const spOpen = openPrayerSlug === `sp:${sp.slug}`}
-									<button
-										type="button"
-										class="special-prayer-btn"
-										aria-expanded={spOpen}
-										onclick={() => (openPrayerSlug = spOpen ? null : `sp:${sp.slug}`)}
-									>
-										<span>Feast / Devotion Prayer: <strong>{sp.title_en}</strong></span>
-										<span class="chevron">{spOpen ? '▾' : '▸'}</span>
-									</button>
+									<div class="special-prayer-row">
+										<button
+											type="button"
+											class="special-prayer-btn"
+											aria-expanded={spOpen}
+											onclick={() => (openPrayerSlug = spOpen ? null : `sp:${sp.slug}`)}
+										>
+											<span>Feast / Devotion Prayer: <strong>{sp.title_en}</strong></span>
+											<span class="chevron">{spOpen ? '▾' : '▸'}</span>
+										</button>
+										<PrayerInfoButton prayer={sp} defaultLang={prayerLang} />
+									</div>
 									{#if spOpen}
 										<div class="prayer-content special-prayer-content" lang={prayerLang}>
 											{@html getPrayerHtml(sp.body, prayerLang)}
@@ -533,18 +537,21 @@
 					{#each displayedPrayers as doc (doc.slug)}
 						{@const isOpen = openPrayerSlug === doc.slug}
 						<div class="prayer-item">
-							<button
-								type="button"
-								class="prayer-row"
-								aria-expanded={isOpen}
-								onclick={() => (openPrayerSlug = isOpen ? null : doc.slug)}
-							>
-								<span class="prayer-text">
-									<span class="prayer-en">{doc.title_en}</span>
-									<span class="prayer-bn" lang="bn">{doc.title_bn}</span>
-								</span>
-								<span class="chevron">{isOpen ? '▾' : '▸'}</span>
-							</button>
+							<div class="prayer-row-wrap">
+								<button
+									type="button"
+									class="prayer-row"
+									aria-expanded={isOpen}
+									onclick={() => (openPrayerSlug = isOpen ? null : doc.slug)}
+								>
+									<span class="prayer-text">
+										<span class="prayer-en">{doc.title_en}</span>
+										<span class="prayer-bn" lang="bn">{doc.title_bn}</span>
+									</span>
+									<span class="chevron">{isOpen ? '▾' : '▸'}</span>
+								</button>
+								<PrayerInfoButton prayer={doc} defaultLang={prayerLang} />
+							</div>
 
 							{#if isOpen}
 								<div class="prayer-content" lang={prayerLang}>
@@ -1042,12 +1049,19 @@
 		gap: 0.3rem;
 	}
 
+	.special-prayer-row {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+	}
+
 	.special-prayer-btn {
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		width: 100%;
 		padding: 0.25rem 0;
 		border: none;
 		background: none;
@@ -1073,28 +1087,37 @@
 		flex-direction: column;
 		border: 1px solid #e5e0d5;
 		border-radius: 8px;
-		overflow: hidden;
 	}
 
 	.prayer-item + .prayer-item {
 		border-top: 1px solid #ede9e0;
 	}
 
+	.prayer-row-wrap {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding-right: 0.75rem;
+		background-color: #fffdfa;
+		border-radius: 8px;
+	}
+
+	.prayer-row-wrap:hover {
+		background-color: #faf8f3;
+	}
+
 	.prayer-row {
-		width: 100%;
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.75rem 1rem;
-		background-color: #fffdfa;
+		padding: 0.75rem 0.5rem 0.75rem 1rem;
+		background: transparent;
 		border: none;
 		cursor: pointer;
 		text-align: left;
-	}
-
-	.prayer-row:hover {
-		background-color: #faf8f3;
 	}
 
 	.prayer-text {

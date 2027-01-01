@@ -9,6 +9,8 @@ export interface PrayerDoc {
 	slot?: PrayerSlot;
 	summary_en: string;
 	summary_bn: string;
+	about_en?: string;
+	about_bn?: string;
 	source_en?: string;
 	source_bn?: string;
 	status_bn?: 'draft' | 'verified';
@@ -78,6 +80,8 @@ for (const [path, raw] of Object.entries(prayerFiles)) {
 		slot: meta.slot as PrayerSlot | undefined,
 		summary_en: meta.summary_en ?? '',
 		summary_bn: meta.summary_bn ?? '',
+		about_en: meta.about_en || undefined,
+		about_bn: meta.about_bn || undefined,
 		source_en: meta.source_en || undefined,
 		source_bn: meta.source_bn || undefined,
 		status_bn: (meta.status_bn as 'draft' | 'verified' | undefined) || undefined,

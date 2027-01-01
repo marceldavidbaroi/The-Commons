@@ -9,6 +9,7 @@
 	import { LECTIONARY } from "$lib/liturgical/data/lectionary";
 	import { renderLiturgicalMarkdown } from "$lib/liturgical/utils";
 	import type { LiturgicalDay } from "$lib/liturgical/types";
+	import PrayerInfoButton from "./PrayerInfoButton.svelte";
 	import ApostlesFlowChart from "./ApostlesFlowChart.svelte";
 	import ApostlesMissionMap from "./ApostlesMissionMap.svelte";
 	import FollowersMissionMap from "./FollowersMissionMap.svelte";
@@ -432,16 +433,21 @@
 						</p>
 					{/if}
 				</div>
-				{#if selectedEntry.feast_date && onSelectDay}
+				{#if selectedEntry.prayerDoc || (selectedEntry.feast_date && onSelectDay)}
 					<div class="reader-actions">
-						<button
-							type="button"
-							class="inspect-btn"
-							onclick={() =>
-								inspectFeastDate(selectedEntry.feast_date!)}
-						>
-							View Feast Day
-						</button>
+						{#if selectedEntry.prayerDoc}
+							<PrayerInfoButton prayer={selectedEntry.prayerDoc} defaultLang="bn" />
+						{/if}
+						{#if selectedEntry.feast_date && onSelectDay}
+							<button
+								type="button"
+								class="inspect-btn"
+								onclick={() =>
+									inspectFeastDate(selectedEntry.feast_date!)}
+							>
+								View Feast Day
+							</button>
+						{/if}
 					</div>
 				{/if}
 			</header>

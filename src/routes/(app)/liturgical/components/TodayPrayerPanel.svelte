@@ -8,6 +8,7 @@
 	} from '$lib/liturgical/utils';
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 	import ExternalLinksHelp from './ExternalLinksHelp.svelte';
+	import PrayerInfoButton from './PrayerInfoButton.svelte';
 
 	interface Props {
 		day: LiturgicalDay;
@@ -240,18 +241,21 @@
 						{@const itemKey = `${section.id}:${prayer.slug}`}
 						{@const isOpen = openKey === itemKey}
 						<div class="prayer-row">
-							<button
-								type="button"
-								class="prayer-trigger"
-								aria-expanded={isOpen}
-								onclick={() => toggle(itemKey)}
-							>
-								<span class="prayer-trigger-text">
-									<span class="prayer-en">{prayer.title_en}</span>
-									<span class="prayer-bn" lang="bn">{prayer.title_bn}</span>
-								</span>
-								<span class="chevron">{isOpen ? '▾' : '▸'}</span>
-							</button>
+							<div class="prayer-trigger-wrap">
+								<button
+									type="button"
+									class="prayer-trigger"
+									aria-expanded={isOpen}
+									onclick={() => toggle(itemKey)}
+								>
+									<span class="prayer-trigger-text">
+										<span class="prayer-en">{prayer.title_en}</span>
+										<span class="prayer-bn" lang="bn">{prayer.title_bn}</span>
+									</span>
+									<span class="chevron">{isOpen ? '▾' : '▸'}</span>
+								</button>
+								<PrayerInfoButton {prayer} defaultLang="bn" />
+							</div>
 							{#if isOpen}
 								<div class="prayer-body">
 									{@html renderLiturgicalMarkdown(prayer.body)}
@@ -485,22 +489,30 @@
 		border-top: 1px solid #ede9e0;
 	}
 
+	.prayer-trigger-wrap {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding-right: 0.65rem;
+	}
+
+	.prayer-trigger-wrap:hover {
+		background-color: #faf8f3;
+	}
+
 	.prayer-trigger {
-		width: 100%;
+		flex: 1;
+		min-width: 0;
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		padding: 0.55rem 0.75rem;
+		padding: 0.55rem 0.45rem 0.55rem 0.75rem;
 		background: transparent;
 		border: none;
 		text-align: left;
 		cursor: pointer;
 		color: #1f1d1a;
-	}
-
-	.prayer-trigger:hover {
-		background-color: #faf8f3;
 	}
 
 	.prayer-trigger-text,
