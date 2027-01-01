@@ -23,10 +23,10 @@ describe('Liturgical Content & Data — Phase 2A', () => {
 		}
 	});
 
-	it('loads all 30 bilingual prayer Markdown files with valid slots and CBCB Bengali terminology', () => {
+	it('loads all 31 bilingual prayer Markdown files with valid slots and CBCB Bengali terminology', () => {
 		const validSlots = new Set(['morning', 'midday', 'evening', 'night', 'anytime']);
 		const slugs = Object.keys(PRAYERS);
-		expect(slugs.length).toBe(30);
+		expect(slugs.length).toBe(31);
 		for (const slug of slugs) {
 			const prayer = getPrayer(slug)!;
 			expect(prayer.title_en.length).toBeGreaterThan(0);

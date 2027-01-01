@@ -145,7 +145,7 @@
 				{#if source}
 					<p class="popover-source" lang={lang === 'bn' ? 'bn' : 'en'}>
 						{lang === 'bn' ? 'সূত্র:' : 'Source:'} {source}
-						{#if lang === 'bn' && prayer.status_bn === 'draft'}
+						{#if (lang === 'bn' && prayer.status_bn === 'draft') || (lang === 'en' && prayer.status_en === 'draft')}
 							<span class="draft-tag">(draft)</span>
 						{/if}
 					</p>

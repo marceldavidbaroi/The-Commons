@@ -60,13 +60,6 @@
 	let activeMapPlace = $state<LibraryEntry | null>(null);
 	let prayerLang = $state<PrayerLang>("bn");
 
-	const selectedPrayerParts = $derived(
-		selectedEntry?.prayerDoc ? splitPrayerBody(selectedEntry.body) : null,
-	);
-	const hasBilingualPrayer = $derived(
-		Boolean(selectedPrayerParts?.en && selectedPrayerParts?.bn),
-	);
-
 	const visibleEntries = $derived(
 		category === "map"
 			? entries.filter((e) => (e.map_group ?? "jesus") === mapGroup)
@@ -107,6 +100,13 @@
 		}
 		return visibleEntries[0] ?? null;
 	});
+
+	const selectedPrayerParts = $derived(
+		selectedEntry?.prayerDoc ? splitPrayerBody(selectedEntry.body) : null,
+	);
+	const hasBilingualPrayer = $derived(
+		Boolean(selectedPrayerParts?.en && selectedPrayerParts?.bn),
+	);
 
 	function selectMapGroup(group: MapGroup) {
 		mapGroup = group;
@@ -520,11 +520,21 @@
 							{/if}
 						{:else if hasBilingualPrayer && prayerLang === "en"}
 							{#if selectedEntry.prayerDoc.source_en}
-								<span>Source: {selectedEntry.prayerDoc.source_en}</span>
+								<span>
+									Source: {selectedEntry.prayerDoc.source_en}
+									{#if selectedEntry.prayerDoc.status_en === "draft"}
+										<span class="source-status">(draft)</span>
+									{/if}
+								</span>
 							{/if}
 						{:else}
 							{#if selectedEntry.prayerDoc.source_en}
-								<span>Source: {selectedEntry.prayerDoc.source_en}</span>
+								<span>
+									Source: {selectedEntry.prayerDoc.source_en}
+									{#if selectedEntry.prayerDoc.status_en === "draft"}
+										<span class="source-status">(draft)</span>
+									{/if}
+								</span>
 							{/if}
 							{#if selectedEntry.prayerDoc.source_bn}
 								<span lang="bn">

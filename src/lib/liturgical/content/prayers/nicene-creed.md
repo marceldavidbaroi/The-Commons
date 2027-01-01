@@ -8,8 +8,9 @@ summary_en: The profession of faith recited at Mass on Sundays and Solemnities.
 summary_bn: রবিবার ও মহাপর্বের খ্রিস্টযাগে পঠিত খ্রিস্টীয় বিশ্বাসের স্বীকারোক্তি।
 about_en: Formulated at the Ecumenical Councils of Nicaea (325) and Constantinople (381), this expanded creed guards the truth that Jesus is fully God ("consubstantial with the Father") and defines the divinity of the Holy Spirit (CCC 195). It is recited by the whole assembly at Mass on Sundays and Solemnities.
 about_bn: নিসিয়া (৩২৫) ও কনস্টান্টিনোপল (৩৮১) মহাপরিষদে প্রণীত এই বিস্তারিত বিশ্বাস-বচন ঘোষণা করে যে যিশু পিতার সঙ্গে একসত্তা ও সত্য ঈশ্বর, এবং পবিত্র আত্মাও ঈশ্বর (CCC 195)। প্রতি রবিবার ও মহাপর্বের খ্রিস্টযাগে সমস্ত বিশ্বাসী একসাথে এটি স্বীকার করেন।
-source_en: Roman Missal (2011) / Compendium of the CCC
+source_en: The Roman Missal (3rd Typical Ed., ICEL 2011) / Compendium of the CCC
 source_bn: ভক্তিপুষ্প (CBCB)
+status_en: verified
 status_bn: draft
 ---
 

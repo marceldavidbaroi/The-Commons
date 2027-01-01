@@ -235,7 +235,12 @@
 								</p>
 							{:else if prayerLang === 'en' && linkedDoc.source_en}
 								<p class="prayer-source">
-									<span>Source: {linkedDoc.source_en}</span>
+									<span>
+										Source: {linkedDoc.source_en}
+										{#if linkedDoc.status_en === 'draft'}
+											<span class="source-status">(draft)</span>
+										{/if}
+									</span>
 								</p>
 							{/if}
 							<button
@@ -297,7 +302,12 @@
 										</p>
 									{:else if prayerLang === 'en' && prayer.source_en}
 										<p class="prayer-source">
-											<span>Source: {prayer.source_en}</span>
+											<span>
+												Source: {prayer.source_en}
+												{#if prayer.status_en === 'draft'}
+													<span class="source-status">(draft)</span>
+												{/if}
+											</span>
 										</p>
 									{/if}
 									<button
