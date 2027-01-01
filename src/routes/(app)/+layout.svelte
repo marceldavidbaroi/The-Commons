@@ -28,7 +28,19 @@
 		}
 	}
 
-	const navItems = [
+	interface NavChildItem {
+		path: string;
+		label: string;
+	}
+
+	interface NavItem {
+		path: string;
+		label: string;
+		icon: string;
+		children?: NavChildItem[];
+	}
+
+	const navItems: NavItem[] = [
 		{
 			path: "/home",
 			label: "Home",
@@ -60,9 +72,27 @@
 			icon: "flashcards",
 		},
 		{
-			path: "/liturgical",
-			label: "Liturgical",
+			path: "/faith",
+			label: "Faith",
 			icon: "liturgical",
+			children: [
+				{
+					path: "/faith/liturgical-year",
+					label: "Liturgical Year",
+				},
+				{
+					path: "/faith/daily-prayer",
+					label: "Daily Prayer",
+				},
+				{
+					path: "/faith/saints",
+					label: "Saints",
+				},
+				{
+					path: "/faith/bible-history",
+					label: "Bible & History",
+				},
+			],
 		},
 		{
 			path: "/music",
@@ -451,18 +481,37 @@
 					page.url.pathname === item.path ||
 					(item.path !== "/home" &&
 						page.url.pathname.startsWith(item.path))}
-				<a
-					href={item.path}
-					class="nav-link"
-					class:active={isActive}
-					onclick={closeMobileNav}
-					title={item.label}
-				>
-					<span class="nav-icon-wrapper">
-						{@render navIcon(item.icon)}
-					</span>
-					<span class="nav-label">{item.label}</span>
-				</a>
+				<div class="nav-group">
+					<a
+						href={item.children ? item.children[0].path : item.path}
+						class="nav-link"
+						class:active={isActive}
+						onclick={closeMobileNav}
+						title={item.label}
+					>
+						<span class="nav-icon-wrapper">
+							{@render navIcon(item.icon)}
+						</span>
+						<span class="nav-label">{item.label}</span>
+					</a>
+					{#if item.children}
+						<div class="nav-children" aria-label="{item.label} sub-pages">
+							{#each item.children as child}
+								{@const isChildActive =
+									page.url.pathname === child.path ||
+									page.url.pathname.startsWith(child.path + "/")}
+								<a
+									href={child.path}
+									class="nav-child-link"
+									class:active={isChildActive}
+									onclick={closeMobileNav}
+								>
+									{child.label}
+								</a>
+							{/each}
+						</div>
+					{/if}
+				</div>
 			{/each}
 		</nav>
 
@@ -581,7 +630,7 @@
 	<main class="main-content">
 		<div
 			class="content-wrapper"
-			class:full-width={page.url.pathname.startsWith("/liturgical")}
+			class:full-width={page.url.pathname.startsWith("/faith") || page.url.pathname.startsWith("/liturgical")}
 			class:full-bleed={page.url.pathname.startsWith("/wiki") || page.url.pathname.startsWith("/quick-note") || page.url.pathname.startsWith("/movies") || (page.url.pathname.startsWith("/erd/") && page.url.pathname.includes("/groups/"))}
 		>
 			{@render children()}
@@ -812,6 +861,51 @@
 	.app-sidebar:hover .nav-label,
 	.app-sidebar.pinned .nav-label {
 		opacity: 1;
+	}
+
+	.nav-group {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.nav-children {
+		display: none;
+		flex-direction: column;
+		gap: 1px;
+		margin: 2px 0 4px 20px;
+		padding-left: 12px;
+		border-left: 1px solid var(--border-subtle);
+	}
+
+	.app-sidebar:hover .nav-children,
+	.app-sidebar.pinned .nav-children,
+	.app-sidebar.open .nav-children {
+		display: flex;
+	}
+
+	.nav-child-link {
+		display: block;
+		padding: 0.34rem 0.5rem;
+		border-radius: var(--radius-sm);
+		font-size: 0.775rem;
+		font-weight: 450;
+		color: var(--text-muted);
+		text-decoration: none;
+		white-space: nowrap;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.nav-child-link:hover {
+		background-color: var(--bg-tertiary);
+		color: var(--text-primary);
+	}
+
+	.nav-child-link.active {
+		background-color: var(--bg-tertiary);
+		color: var(--primary);
+		font-weight: 600;
 	}
 
 	/* Sidebar Bottom Section */

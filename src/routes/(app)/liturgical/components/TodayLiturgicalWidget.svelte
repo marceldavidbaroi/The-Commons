@@ -73,7 +73,7 @@
 	<div class="lit-meta-row">
 		<div class="lit-pills">
 			<a
-				href="/liturgical?tab=library&cat=basics&entry=rosary-mysteries"
+				href="/faith/bible-history?view=basics&entry=rosary-mysteries"
 				class="lit-pill lit-pill-link"
 				onclick={(e) => e.stopPropagation()}
 			>
@@ -88,7 +88,7 @@
 			{/if}
 		</div>
 		<a
-			href="/liturgical"
+			href="/faith/liturgical-year"
 			class="lit-cal-link"
 			onclick={(e) => e.stopPropagation()}
 		>
