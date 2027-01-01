@@ -92,6 +92,10 @@
 					path: "/faith/bible-history",
 					label: "Bible & History",
 				},
+				{
+					path: "/faith/catechism",
+					label: "Catechism",
+				},
 			],
 		},
 		{

@@ -84,6 +84,21 @@
 		})
 	);
 
+	const SEASON_CATECHISM_MAP: Record<string, { slug: string; label: string }> = {
+		advent: { slug: 'jesus-christ-incarnation', label: 'Incarnation' },
+		christmas: { slug: 'jesus-christ-incarnation', label: 'Incarnation' },
+		lent: { slug: 'sin-and-mercy', label: 'Sin & Mercy' },
+		triduum: { slug: 'paschal-mystery', label: 'Paschal Mystery' },
+		easter: { slug: 'paschal-mystery', label: 'Paschal Mystery' }
+	};
+
+	const seasonCatechismLink = $derived(
+		SEASON_CATECHISM_MAP[todayDay.season] ?? {
+			slug: 'what-is-liturgy',
+			label: 'What is Liturgy?'
+		}
+	);
+
 	function prevMonth() {
 		if (viewMonth === 1) {
 			viewMonth = 12;
@@ -123,6 +138,13 @@
 			</span>
 		</div>
 		<div class="header-actions">
+			<a
+				href="/faith/catechism/{seasonCatechismLink.slug}"
+				class="rosary-today-btn"
+				title="Open seasonal Catechism lesson"
+			>
+				Catechism: {seasonCatechismLink.label} &rarr;
+			</a>
 			<a
 				href="/faith/bible-history?view=basics&entry=rosary-mysteries"
 				class="rosary-today-btn"

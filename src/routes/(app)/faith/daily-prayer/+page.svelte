@@ -29,6 +29,21 @@
 		activeTab = 'library';
 	}
 
+	const PRAYER_CATECHISM_MAP: Record<string, { slug: string; label: string }> = {
+		'our-father': { slug: 'our-father-part-1', label: 'Our Father' },
+		confiteor: { slug: 'sacraments-of-healing', label: 'Healing' },
+		'act-of-contrition': { slug: 'sin-and-mercy', label: 'Sin & Mercy' },
+		'apostles-creed': { slug: 'who-god-is', label: 'Who God Is' },
+		'nicene-creed': { slug: 'who-god-is', label: 'Who God Is' },
+		'come-holy-spirit': { slug: 'holy-spirit-and-church', label: 'Holy Spirit' }
+	};
+
+	const prayerCatechismLink = $derived(
+		activeTab === 'library' && entrySlug && PRAYER_CATECHISM_MAP[entrySlug]
+			? PRAYER_CATECHISM_MAP[entrySlug]
+			: { slug: 'what-is-prayer', label: 'Prayer' }
+	);
+
 	$effect(() => {
 		if (!browser) return;
 		const url = new URL(window.location.href);
@@ -80,6 +95,13 @@
 			</div>
 		</div>
 		<div class="header-actions">
+			<a
+				href="/faith/catechism/{prayerCatechismLink.slug}"
+				class="secondary-link"
+				title="Learn more in the Catechism"
+			>
+				Learn more: {prayerCatechismLink.label} &rarr;
+			</a>
 			<a href="/faith/bible-history?view=basics&entry=rosary-mysteries" class="secondary-link">
 				Rosary Guide &rarr;
 			</a>
