@@ -6,7 +6,9 @@
 		formatCitationBangla,
 		formatDisplayDate,
 		getBibleSearchUrl,
-		renderLiturgicalMarkdown
+		getTestament,
+		renderLiturgicalMarkdown,
+		type Testament
 	} from '$lib/liturgical/utils';
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 
@@ -40,20 +42,23 @@
 			labelBn: string;
 			ref: string;
 			refBn: string;
+			testament: Testament | null;
 		}> = [
 			{
 				key: 'first',
 				label: 'First Reading',
 				labelBn: 'প্রথম পাঠ',
 				ref: day.readings.first,
-				refBn: formatCitationBangla(day.readings.first)
+				refBn: formatCitationBangla(day.readings.first),
+				testament: getTestament(day.readings.first)
 			},
 			{
 				key: 'psalm',
 				label: 'Responsorial Psalm',
 				labelBn: 'গীতসংহিতা',
 				ref: day.readings.psalm,
-				refBn: formatCitationBangla(day.readings.psalm)
+				refBn: formatCitationBangla(day.readings.psalm),
+				testament: getTestament(day.readings.psalm)
 			}
 		];
 		if (day.readings.second) {
@@ -62,7 +67,8 @@
 				label: 'Second Reading',
 				labelBn: 'দ্বিতীয় পাঠ',
 				ref: day.readings.second,
-				refBn: formatCitationBangla(day.readings.second)
+				refBn: formatCitationBangla(day.readings.second),
+				testament: getTestament(day.readings.second)
 			});
 		}
 		rows.push({
@@ -70,7 +76,8 @@
 			label: 'Gospel',
 			labelBn: 'মঙ্গলসমাচার',
 			ref: day.readings.gospel,
-			refBn: formatCitationBangla(day.readings.gospel)
+			refBn: formatCitationBangla(day.readings.gospel),
+			testament: getTestament(day.readings.gospel)
 		});
 		return rows;
 	});
@@ -149,6 +156,15 @@
 									<span class="reading-type">
 										{row.label}
 										<span class="reading-type-bn" lang="bn">&bull; {row.labelBn}</span>
+										{#if row.testament}
+											<span
+												class="testament-chip"
+												class:testament-ot={row.testament === 'OT'}
+												class:testament-nt={row.testament === 'NT'}
+											>
+												{row.testament === 'OT' ? 'Old Testament' : 'New Testament'}
+											</span>
+										{/if}
 									</span>
 									<span class="reading-ref">{row.ref}</span>
 									<span class="reading-ref-bn" lang="bn">{row.refBn}</span>
@@ -429,6 +445,35 @@
 	.reading-type {
 		font-size: 0.6875rem;
 		color: #7c756c;
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+
+	.testament-chip {
+		display: inline-flex;
+		align-items: center;
+		font-size: 0.625rem;
+		font-weight: 600;
+		line-height: 1;
+		padding: 0.15rem 0.4rem;
+		border-radius: 9999px;
+		border: 1px solid transparent;
+		letter-spacing: 0.01em;
+		white-space: nowrap;
+	}
+
+	.testament-ot {
+		background-color: #f5efe2;
+		border-color: #e0d1b3;
+		color: #6e5220;
+	}
+
+	.testament-nt {
+		background-color: #eaf2ef;
+		border-color: #c5d8d0;
+		color: #235344;
 	}
 
 	.reading-ref {

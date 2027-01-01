@@ -131,6 +131,47 @@ export function toBanglaDigits(input: string): string {
 	return input.replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
 }
 
+const NEW_TESTAMENT_BOOKS = new Set([
+	'Matt',
+	'Mark',
+	'Luke',
+	'John',
+	'Acts',
+	'Rom',
+	'1 Cor',
+	'2 Cor',
+	'Gal',
+	'Eph',
+	'Phil',
+	'Col',
+	'1 Thess',
+	'2 Thess',
+	'1 Tim',
+	'2 Tim',
+	'Titus',
+	'Phlm',
+	'Heb',
+	'Jas',
+	'1 Pet',
+	'2 Pet',
+	'1 John',
+	'2 John',
+	'3 John',
+	'Jude',
+	'Rev'
+]);
+
+export type Testament = 'OT' | 'NT';
+
+export function getTestament(citation: string): Testament | null {
+	const match = citation.match(/^([1-3]?\s*[A-Za-z]+)\s+/);
+	if (!match) return null;
+	const bookEn = match[1].trim();
+	if (NEW_TESTAMENT_BOOKS.has(bookEn)) return 'NT';
+	if (bookEn in BIBLE_BOOK_BN) return 'OT';
+	return null;
+}
+
 /**
  * Converts a Biblical citation (e.g. "Matt 6:1-6, 16-18") into Bangla
  * (e.g. "মথি ৬:১-৬, ১৬-১৮").
