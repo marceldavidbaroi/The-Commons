@@ -47,7 +47,7 @@
 </script>
 
 <article class="art-card" style="--card-accent: {artwork.accent}; --card-tint: {artwork.tint};">
-	<div class="media-frame">
+	<div class="media-frame" class:has-image={Boolean(artwork.imageUrl)}>
 		{#if artwork.imageUrl}
 			<button type="button" class="media-open-btn" onclick={onOpen} aria-label="Open {title}">
 				<img src={artwork.imageUrl} alt="{title} sacred art" class="card-img" loading="lazy" />
@@ -109,24 +109,33 @@
 	.art-card {
 		display: flex;
 		flex-direction: column;
-		border: 1px solid var(--border-subtle, #e2dcd0);
-		border-radius: 10px;
-		background: #fffdfa;
+		border: 1px solid var(--border-subtle, #e5dfd3);
+		border-radius: 12px;
+		background: #faf8f4;
 		overflow: hidden;
-		transition: border-color 140ms ease, box-shadow 140ms ease;
+		transition:
+			border-color 160ms ease,
+			box-shadow 160ms ease,
+			transform 160ms ease;
 	}
 
 	.art-card:hover {
-		border-color: var(--card-accent);
-		box-shadow: 0 3px 10px rgba(28, 25, 23, 0.06);
+		border-color: color-mix(in srgb, var(--card-accent) 45%, #e5dfd3);
+		box-shadow: 0 6px 16px rgba(28, 25, 23, 0.07);
+		transform: translateY(-1px);
 	}
 
 	.media-frame {
 		position: relative;
 		aspect-ratio: 4 / 3;
 		background: var(--card-tint);
-		border-bottom: 1px solid var(--border-subtle, #e2dcd0);
+		border-bottom: 1px solid var(--border-subtle, #e5dfd3);
 		overflow: hidden;
+	}
+
+	.media-frame.has-image {
+		background: transparent;
+		border-bottom: none;
 	}
 
 	.media-open-btn,
@@ -144,7 +153,15 @@
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+		object-position: center;
 		display: block;
+		mix-blend-mode: multiply;
+		transform: scale(1.08);
+		transition: transform 240ms ease;
+	}
+
+	.art-card:hover .card-img {
+		transform: scale(1.11);
 	}
 
 	.placeholder-surface {
@@ -222,9 +239,9 @@
 	.card-body {
 		display: flex;
 		flex-direction: column;
-		gap: 0.45rem;
+		gap: 0.35rem;
 		flex: 1;
-		padding: 0.8rem 0.9rem 0.85rem;
+		padding: 0.55rem 0.9rem 0.8rem;
 		border: none;
 		background: transparent;
 		text-align: left;
@@ -265,7 +282,7 @@
 
 	.card-footer {
 		margin-top: auto;
-		padding-top: 0.35rem;
+		padding-top: 0.5rem;
 		display: flex;
 		flex-direction: column;
 		gap: 0.35rem;
@@ -304,6 +321,15 @@
 		font-size: 0.76rem;
 		font-weight: 600;
 		color: var(--card-accent);
+		opacity: 0;
+		transform: translateX(-2px);
+		transition: opacity 140ms ease, transform 140ms ease;
+	}
+
+	.art-card:hover .open-cue,
+	.art-card:focus-within .open-cue {
+		opacity: 1;
+		transform: translateX(0);
 	}
 
 	@media (max-width: 640px) {

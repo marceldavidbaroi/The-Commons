@@ -18,6 +18,7 @@
 	import ExternalLinksHelp from './ExternalLinksHelp.svelte';
 	import PrayerInfoButton from './PrayerInfoButton.svelte';
 	import DailyCatechismTab from './DailyCatechismTab.svelte';
+	import DailyRosaryTab from './DailyRosaryTab.svelte';
 
 	interface Props {
 		day: LiturgicalDay | null;
@@ -26,7 +27,7 @@
 
 	let { day, onClose }: Props = $props();
 
-	type PrimaryTab = 'details' | 'readings' | 'prayers' | 'catechism';
+	type PrimaryTab = 'details' | 'readings' | 'prayers' | 'rosary' | 'catechism';
 	type PrayerSlotTab = 'morning' | 'midday' | 'evening' | 'night';
 
 	function getDefaultPrayerSlot(): PrayerSlotTab {
@@ -37,7 +38,13 @@
 		return 'night';
 	}
 
-	const PRIMARY_TABS: readonly PrimaryTab[] = ['details', 'readings', 'prayers', 'catechism'];
+	const PRIMARY_TABS: readonly PrimaryTab[] = [
+		'details',
+		'readings',
+		'prayers',
+		'rosary',
+		'catechism'
+	];
 	const PRAYER_SLOT_TABS: readonly PrayerSlotTab[] = ['morning', 'midday', 'evening', 'night'];
 	const PRAYER_LANGS: readonly PrayerLang[] = ['bn', 'en'];
 
@@ -334,6 +341,16 @@
 				type="button"
 				role="tab"
 				class="primary-tab"
+				class:active={primaryTab === 'rosary'}
+				aria-selected={primaryTab === 'rosary'}
+				onclick={() => (primaryTab = 'rosary')}
+			>
+				Rosary
+			</button>
+			<button
+				type="button"
+				role="tab"
+				class="primary-tab"
 				class:active={primaryTab === 'catechism'}
 				aria-selected={primaryTab === 'catechism'}
 				onclick={() => (primaryTab = 'catechism')}
@@ -427,7 +444,7 @@
 						Pray these readings with Lectio Divina &rarr;
 					</a>
 				{/if}
-			{:else}
+			{:else if primaryTab === 'prayers'}
 				<!-- Active devotions & feast prayer (pinned for the whole day) -->
 				{#if day.devotions.length > 0 || specialPrayers.length > 0}
 					<div class="devotions-note">
@@ -577,6 +594,8 @@
 				<a href="/faith/daily-prayer" class="quiet-cta">
 					Open full Daily Prayer library &rarr;
 				</a>
+			{:else if primaryTab === 'rosary'}
+				<DailyRosaryTab {day} {prayerLang} onChangeLang={(lang) => (prayerLang = lang)} />
 			{:else if primaryTab === 'catechism'}
 				<DailyCatechismTab onNavigate={onClose} />
 			{/if}

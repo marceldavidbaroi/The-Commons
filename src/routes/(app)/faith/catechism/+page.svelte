@@ -13,7 +13,7 @@
 		searchCatechism
 	} from '$lib/liturgical/content/catechism';
 	import {
-		PART_TO_STAGE_ID,
+		COMPENDIUM_PART_ARTWORK,
 		STAGE_ARTWORK,
 		stripInlineMarkdown
 	} from '$lib/liturgical/content/catechism/artwork';
@@ -402,7 +402,7 @@
 						(s) => catechismStore.progressMap.get(s.slug)?.status === 'completed'
 					).length}
 					<StageArtCard
-						artwork={STAGE_ARTWORK[PART_TO_STAGE_ID[part.part]]}
+						artwork={COMPENDIUM_PART_ARTWORK[part.part]}
 						title={part.title}
 						subtitle={part.subtitle}
 						description="{part.qa_count} official Q&As across {part.section_count} sections."
@@ -486,7 +486,7 @@
 								(s) => catechismStore.progressMap.get(s.slug)?.status === 'completed'
 							).length}
 							<StageArtCard
-								artwork={STAGE_ARTWORK[PART_TO_STAGE_ID[part.part]]}
+								artwork={COMPENDIUM_PART_ARTWORK[part.part]}
 								title={part.title}
 								subtitle={part.subtitle}
 								description="{part.qa_count} official Q&As across {part.section_count} sections."
