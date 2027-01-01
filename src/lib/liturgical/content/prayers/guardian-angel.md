@@ -9,7 +9,7 @@ summary_bn: প্রভাতী ও নৈশ প্রার্থনায�
 about_en: Grounded in Scripture (Matt 18:10; Exod 23:20) and Catholic teaching that God assigns each person a guardian angel (CCC 336), this ancient rhyming prayer (Angele Dei) asks for constant companionship, light, protection, and guidance. It is traditionally prayed in the morning and before sleep, and is especially beloved by families and children.
 about_bn: পবিত্র বাইবেল (মথি ১৮:১০; যাত্রাপুস্তক ২৩:২০) এবং কাথলিক শিক্ষা অনুযায়ী ঈশ্বর প্রতিটি মানুষের পাশে একজন রক্ষক দূত নিযুক্ত করেন (CCC 336)। এই প্রাচীন প্রার্থনায় (Angele Dei) সারাদিন বা সারারাত সেই দূতের সঙ্গ, আলো, সুরক্ষা ও সঠিক পথনির্দেশ চাওয়া হয়। সাধারণত সকালে এবং ঘুমানোর আগে এটি পাঠ করা হয়।
 source_en: Compendium of the CCC (Common Prayers)
-source_bn: ভক্তিপুষ্প (CBCB), পৃ. ২৮
+source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ২৮
 status_bn: verified
 ---
 

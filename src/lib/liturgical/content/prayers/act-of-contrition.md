@@ -9,7 +9,7 @@ summary_bn: পাপের জন্য আন্তরিক অনুশো�
 about_en: Contrition—sorrow of the soul for sins committed, together with a firm resolution not to sin again—is the essential heart of repentance (CCC 1451). Prayed during the Sacrament of Reconciliation and each night after the Examination of Conscience, it turns the heart back to God’s mercy and love.
 about_bn: কৃত পাপের জন্য আন্তরিক দুঃখ ও আর পাপ না করার দৃঢ় সংকল্পই হলো অনুতাপের মূল কথা (CCC 1451)। মিলন-সংস্কার (পাপস্বীকার)-এর সময় এবং প্রতি রাতে আত্মপরীক্ষার পর এই প্রার্থনা পাঠ করে আমরা ঈশ্বরের করুণা ও ভালোবাসায় ফিরে আসি।
 source_en: Traditional Act of Contrition (USCCB / Compendium of the CCC)
-source_bn: ভক্তিপুষ্প (CBCB), পৃ. ২৯–৩০
+source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ২৯–৩০
 status_en: verified
 status_bn: verified
 ---

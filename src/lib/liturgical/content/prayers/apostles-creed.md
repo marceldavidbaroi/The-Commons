@@ -9,7 +9,7 @@ summary_bn: খ্রিস্টীয় বিশ্বাসের প্র
 about_en: Called the "faithful summary of the Apostles’ faith" (CCC 194), this early Roman baptismal creed summarizes the twelve core beliefs about God the Father, Jesus Christ, and the Holy Spirit. It is prayed at the beginning of the Rosary and is frequently used at Mass with children or during Lent and Easter.
 about_bn: একে ‘প্রেরিতদের বিশ্বাসের বিশ্বস্ত সারসংক্ষেপ’ বলা হয় (CCC 194)। রোমের প্রাচীন দীক্ষাস্নান-বিশ্বাসবচন থেকে উদ্ভূত এই স্বীকারোক্তিতে পিতা ঈশ্বর, যিশু খ্রিস্ট ও পবিত্র আত্মার প্রতি খ্রিস্টীয় বিশ্বাসের মূল সত্যগুলো সংক্ষেপে বিবৃত হয়েছে। জপমালার শুরুতে এবং বিশেষত উপবাস ও পুনরুত্থান কালে এটি পাঠ করা হয়।
 source_en: The Roman Missal (3rd Typical Ed., ICEL 2011) / Compendium of the CCC
-source_bn: ভক্তিপুষ্প (CBCB), পৃ. ২৬
+source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ২৬
 status_en: verified
 status_bn: verified
 ---

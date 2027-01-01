@@ -9,7 +9,7 @@ summary_bn: প্রতিদিন তিনটি ঐশ্বরিক গ�
 about_en: Drawing from St. Paul’s teaching on faith, hope, and love (1 Cor 13:13; CCC 1812–1829), these three traditional acts express and renew the theological virtues infused at Baptism. Praying them daily—especially in the morning, evening, or before Communion—grounds Christian life in trust in God’s truth, mercy, and love.
 about_bn: সাধু পৌলের শিক্ষা অনুযায়ী বিশ্বাস, আশা ও ভালোবাসা হলো তিনটি ঐশ্বরিক গুণ (১ করিন্থীয় ১৩:১৩; CCC 1812–1829), যা বাপ্তিস্মের মাধ্যমে আমাদের আত্মায় দান করা হয়। প্রতিদিন সকালে, সন্ধ্যায় বা খ্রিস্টপ্রসাদ গ্রহণের আগে এই স্তবগুলো পাঠ করলে ঈশ্বরের সত্য, করুণা ও ভালোবাসার প্রতি আমাদের অঙ্গীকার নবায়িত হয়।
 source_en: Compendium of the CCC (Common Prayers)
-source_bn: ভক্তিপুষ্প (CBCB), পৃ. ২৯
+source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ২৯
 status_bn: verified
 ---
 

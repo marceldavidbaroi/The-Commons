@@ -9,7 +9,7 @@ summary_bn: খ্রিস্টযাগের শুরুতে ও পা�
 about_en: Taking its name from the opening Latin word Confiteor (“I confess”), this ancient prayer opens the Penitential Act at Mass and may also be used in personal evening prayer or Confession. It asks God, the Blessed Virgin Mary, the angels and saints, and the whole community to pray for forgiveness and mercy.
 about_bn: লাতিন ‘Confiteor’ (‘আমি স্বীকার করি’) কথাটি থেকে এই প্রার্থনার নাম এসেছে। খ্রিস্টযাগের শুরুতে অনুতাপ-পর্বে এবং ব্যক্তিগত পাপস্বীকার বা নৈশ প্রার্থনায় এটি পাঠ করা হয়। এতে সর্বশক্তিমান ঈশ্বর, কুমারী মারীয়া, স্বর্গীয় দূত, সাধুগণ ও ভাইবোনদের কাছে ক্ষমাপ্রার্থনা ও মধ্যস্থতা চাওয়া হয়।
 source_en: The Roman Missal (3rd Typical Ed., ICEL 2011)
-source_bn: ভক্তিপুষ্প (CBCB), পৃ. ৩০
+source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ৩০
 status_en: verified
 status_bn: verified
 ---

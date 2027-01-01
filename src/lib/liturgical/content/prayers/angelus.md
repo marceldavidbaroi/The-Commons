@@ -8,7 +8,7 @@ summary_bn: প্রভুর দেহধারণ স্মরণে প্�
 about_en: Taking its name from the opening Latin words Angelus Domini (“The Angel of the Lord”), this devotion developed from medieval evening bell prayers into a threefold commemoration of the Annunciation and Incarnation (Luke 1:26–38; John 1:14). It is traditionally prayed at 6 AM, Noon, and 6 PM throughout the year except during Eastertide, when it is replaced by the Regina Caeli.
 about_bn: লাতিন ‘Angelus Domini’ (‘প্রভুর দূত’) কথাটি থেকে এই প্রার্থনার নাম এসেছে। মঙ্গলাবাণী ও খ্রিস্টের দেহধারণ (লূক ১:২৬–৩৮; যোহন ১:১৪) স্মরণ করে এটি সাধারণত সকাল ৬টা, দুপুর ১২টা ও সন্ধ্যা ৬টায় পাঠ করা হয়। পুনরুত্থান কালে (Eastertide) এর পরিবর্তে ‘স্বর্গের রাণী’ (Regina Caeli) পাঠ করা হয়।
 source_en: Compendium of the CCC / Manual of Indulgences
-source_bn: ভক্তিপুষ্প (CBCB), পৃ. ২৭
+source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ২৭
 status_bn: verified
 ---
 

@@ -8,8 +8,9 @@ summary_en: Gospel canticle of Zechariah (Luke 1:68–79), prayed daily at Morni
 summary_bn: প্রভাতী প্রার্থনায় (Lauds) পঠিত যাকারিয়ের স্তুতিগীত (লূক ১:৬৮–৭৯)।
 about_en: Spoken by Zechariah at the birth of St. John the Baptist (Luke 1:68–79), the Benedictus (“Blessed be”) is the Church’s daily Gospel canticle of Morning Prayer (Lauds). It praises God’s faithfulness to His covenant and greets the coming of Christ as the “dawn from on high” guiding humanity into peace.
 about_bn: সাধু যোহন বাপ্তাইজকের জন্মের সময় তাঁর পিতা যাকারিয়ের মুখ থেকে উচ্চারিত এই স্তুতিগীতটি (লূক ১:৬৮–৭৯) মণ্ডলীর প্রতিদিনকার প্রভাতী প্রার্থনার (Lauds) মূল সুসমাচার-সংগীত। এতে ঈশ্বরের প্রতিশ্রুতির বিশ্বস্ততা ও ‘ঊর্ধ্ব থেকে অরুণোদয়’ হিসেবে খ্রিস্টের আগমনের স্তুতি করা হয়।
-source_en: Liturgy of the Hours / Luke 1:68–79
+source_en: Liturgy of the Hours (ICEL 1975) / Luke 1:68–79
 source_bn: নতুন নিয়ম (CBCB) / ভক্তিপুষ্প
+status_en: verified
 status_bn: draft
 ---
 

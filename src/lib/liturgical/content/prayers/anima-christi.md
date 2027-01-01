@@ -10,6 +10,7 @@ about_en: Dating back to the early 14th century and later treasured by St. Ignat
 about_bn: ১৪শ শতাব্দীর গোড়ার দিকের এই প্রাচীন প্রার্থনাটি সাধু ইগনাতিয়ুস লয়োলার ‘আধ্যাত্মিক অনুশীলন’-এ বিশেষভাবে স্থান পেয়েছে। পবিত্র খ্রিস্টপ্রসাদ গ্রহণের পর ধন্যবাদ জানানোর জন্য এটি অত্যন্ত প্রিয়। এর ছন্দময় প্রতিটি লাইনে পবিত্রতা, সুরক্ষা, খ্রিস্টের ক্ষতে আশ্রয় এবং মৃত্যুর সময় তাঁর সান্নিধ্য চাওয়া হয়।
 source_en: Compendium of the CCC / Manual of Indulgences
 source_bn: ভক্তিপুষ্প (CBCB)
+status_en: verified
 status_bn: draft
 ---
 

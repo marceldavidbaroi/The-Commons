@@ -9,8 +9,9 @@ summary_en: Traditional chaplet prayed on Rosary beads, especially at 3:00 PM an
 summary_bn: জপমালার দানায় পঠিত ঐতিহ্যবাহী দিব্য করুণার প্রার্থনা, বিশেষ করে বিকাল ৩টা ও দিব্য করুণার নবদিনে।
 about_en: Revealed to St. Faustina Kowalska in 1935 and recorded in her Diary, the Chaplet of Divine Mercy offers the Body, Blood, Soul, and Divinity of Christ to the Eternal Father in atonement for the sins of the whole world. Prayed on standard Rosary beads, it is especially associated with the 3:00 PM Hour of Mercy and the Novena leading up to Divine Mercy Sunday (the Second Sunday of Easter).
 about_bn: ১৯৩৫ সালে সাধু ফাউস্তিনা কোওয়ালস্কার কাছে প্রকাশিত এবং তাঁর দিনলিপিতে লিপিবদ্ধ এই জপমালায় সমগ্র বিশ্বের পাপের প্রায়শ্চিত্তের জন্য যিশু খ্রিস্টের দেহ, রক্ত, আত্মা ও ঈশ্বরত্ব অনন্ত পিতার কাছে উৎসর্গ করা হয়। সাধারণ জপমালার দানায় এটি পাঠ করা হয়—বিশেষ করে বিকাল ৩টায় (করুণার ঘণ্টা) এবং দিব্য করুণা রবিবারের আগে নবদিনের প্রার্থনায়।
-source_en: Traditional Catholic (St. Faustina Diary)
+source_en: Diary: Divine Mercy in My Soul (St. Faustina Kowalska, Marian Press)
 source_bn: ভক্তিপুষ্প (CBCB)
+status_en: verified
 status_bn: draft
 ---
 

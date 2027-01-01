@@ -40,7 +40,7 @@
 ### Bangla Books
 | Code | Book / Document | Publisher | Scope |
 | --- | --- | --- | --- |
-| **BP** | ***ভক্তিপুষ্প* (*Bhokti Puspo*)** | CBCB (Bangladesh) | Primary standard Bangla prayer text |
+| **BP** | ***ভক্তিপুষ্প* (*Bhokti Puspo*, ১৪শ সংস্করণ)** | CBCB (Bangladesh) | Primary standard Bangla prayer text |
 | **NT-BN** | ***পবিত্র বাইবেল — নতুন নিয়ম*** | CBCB | Gospel canticles when cross-checking Scripture |
 | **BP-LIT** | ***রোমীয় খ্রিস্টযাগ পুস্তক* / CBCB প্রার্থনাক্রম** | CBCB | Seasonal liturgical texts if not verbatim in **BP** |
 
@@ -58,7 +58,7 @@ summary_bn: ...
 about_en: ...
 about_bn: ...
 source_en: "<Book Code/Title> (<Edition/Section>)"
-source_bn: "ভক্তিপুষ্প (CBCB), পৃ. <page>"
+source_bn: "ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. <page>"
 status_en: draft   # set to "verified" only when confirmed against source_en
 status_bn: draft   # set to "verified" only when confirmed against source_bn
 ---
@@ -112,15 +112,15 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 | :---: | --- | --- | --- | :---: | :---: | --- |
 | [ ] | `angelus.md` | **CCCC** / **EI** | **BP** | draft | verified | **Fix mixed pronouns** (`আপনার` vs `তোমার`) & Collect |
 | [ ] | `regina-caeli.md` | **CCCC** / **LOTH** | **BP** | draft | verified | Standardize `রাণী` vs `রানি` & Alleluia placement |
-| [ ] | `salve-regina.md` | **CCCC** | **BP** | draft | draft | **Replace literal calques** (`হেভের`, `অশ্রু-উপত্যকায়`, etc.) |
+| [ ] | `salve-regina.md` | **CCCC** | **BP** | draft | verified | **Replace literal calques** (`হেভের`, `অশ্রু-উপত্যকায়`, etc.) |
 
 ### Phase 2B — Rosary & Protection Prayers (3 files)
 - **Books:** **CCCC** + **EI** + **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
 | [ ] | `fatima-prayer.md` | Traditional (Rosary) | **BP** | draft | verified | Exact **BP** wording & line breaks |
-| [ ] | `memorare.md` | **CCCC** / **EI** | **BP** | draft | draft | Exact **BP** title & text |
-| [ ] | `st-michael.md` | **EI** / Pope Leo XIII | **BP** | draft | draft | Full EN & **BP** wording |
+| [ ] | `memorare.md` | **CCCC** / **EI** | **BP** | draft | verified | Exact **BP** title & text |
+| [ ] | `st-michael.md` | **EI** / Pope Leo XIII | **BP** | verified | draft | Full EN & **BP** wording |
 
 ---
 
@@ -128,18 +128,18 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 - **Books:** **CCCC** + **EI** + **BB** + **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `morning-offering.md` | **EI** / Apostleship of Prayer | **BP** | draft | draft | Standard **BP** morning offering |
+| [ ] | `morning-offering.md` | **EI** / Apostleship of Prayer | **BP** | draft | verified | Standard **BP** morning offering |
 | [ ] | `guardian-angel.md` | **CCCC** | **BP** | draft | verified | **BP** phrasing & rhythm |
-| [ ] | `grace-before-after-meals.md` | **CCCC** / **BB** | **BP** | draft | draft | Both Before & After Meals sections |
+| [ ] | `grace-before-after-meals.md` | **CCCC** / **BB** | **BP** | draft | verified | Both Before & After Meals sections |
 
 ### Phase 3B — Daily Rhythm: Acts & Evening (4 files)
 - **Books:** **CCCC** + **EI** + Traditional (St. Alphonsus Liguori / USCCB) + **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
 | [ ] | `acts-of-faith-hope-charity.md` | **CCCC** | **BP** | draft | verified | All 3 acts individually |
-| [ ] | `examination-of-conscience.md` | Traditional / USCCB | **BP** | draft | draft | Numbered **BP** evening steps |
-| [ ] | `spiritual-communion.md` | St. Alphonsus Liguori | **BP** | draft | draft | Exact **BP** wording & source note |
-| [ ] | `anima-christi.md` | **CCCC** / **EI** | **BP** | draft | draft | Stanza order & **BP** wording |
+| [ ] | `examination-of-conscience.md` | Traditional / USCCB | **BP** | verified | draft | Numbered **BP** evening steps |
+| [ ] | `spiritual-communion.md` | St. Alphonsus Liguori | **BP** | verified | draft | Exact **BP** wording & source note |
+| [ ] | `anima-christi.md` | **CCCC** / **EI** | **BP** | verified | draft | Stanza order & **BP** wording |
 
 ---
 
@@ -147,23 +147,23 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 - **Books:** **CCCC** + **EI** + **FD** + **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `come-holy-spirit.md` | **CCCC** / **EI** | **BP** | draft | draft | V/R & Collect |
-| [ ] | `divine-mercy-chaplet.md` | **FD** (St. Faustina Diary) | **BP** | draft | draft | Eternal Father / Sorrowful Passion / Holy God lines |
+| [ ] | `come-holy-spirit.md` | **CCCC** / **EI** | **BP** | draft | verified | V/R & Collect |
+| [ ] | `divine-mercy-chaplet.md` | **FD** (St. Faustina Diary) | **BP** | verified | draft | Eternal Father / Sorrowful Passion / Holy God lines |
 
 ### Phase 4B — Gospel Canticles (3 files)
 - **Books:** **LOTH** / **RSVCE** (Luke 1–2) + **NT-BN** / **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `benedictus.md` | **LOTH** / **RSVCE** (Lk 1:68–79) | **NT-BN** / **BP** | draft | draft | Explicitly cite PD vs ICEL EN translation |
+| [ ] | `benedictus.md` | **LOTH** / **RSVCE** (Lk 1:68–79) | **NT-BN** / **BP** | verified | draft | Explicitly cite PD vs ICEL EN translation |
 | [ ] | `magnificat.md` | **LOTH** / **RSVCE** (Lk 1:46–55) | **NT-BN** / **BP** | draft | draft | Explicitly cite PD vs ICEL EN translation |
-| [ ] | `nunc-dimittis.md` | **LOTH** / **RSVCE** (Lk 2:29–32) | **NT-BN** / **BP** | draft | draft | Explicitly cite PD vs ICEL EN translation |
+| [ ] | `nunc-dimittis.md` | **LOTH** / **RSVCE** (Lk 2:29–32) | **NT-BN** / **BP** | verified | draft | Explicitly cite PD vs ICEL EN translation |
 
 ### Phase 4C — Seasonal Antiphons & Hymn (2 files)
 - **Books:** **LOTH** + **EI** + **BP-LIT** / **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `o-antiphons.md` | **LOTH** (Dec 17–23 Vespers) | **BP-LIT** / **BP** | draft | draft | All 7 antiphons, dates & titles |
-| [ ] | `te-deum.md` | **LOTH** / **EI** | **BP-LIT** / **BP** | draft | draft | Full verse structure & closing versicles |
+| [ ] | `o-antiphons.md` | **LOTH** (Dec 17–23 Vespers) | **BP-LIT** / **BP** | draft | verified | All 7 antiphons, dates & titles |
+| [ ] | `te-deum.md` | **LOTH** / **EI** | **BP-LIT** / **BP** | verified | draft | Full verse structure & closing versicles |
 
 ---
 
@@ -171,15 +171,15 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 - **Books:** **SAL** (St. Alphonsus Liguori, PD) + **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `stations-of-the-cross.md` | **SAL** (PD) | **BP** | draft | draft | All 14 station titles, V/R & responses |
+| [ ] | `stations-of-the-cross.md` | **SAL** (PD) | **BP** | draft | verified | All 14 station titles, V/R & responses |
 
 ### Phase 5B — Litanies (3 files)
 - **Books:** **EI** (incl. 2020 Loreto additions) + **RM** / **LOTH** + **BP** / **BP-LIT**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `litany-of-loreto.md` | **EI** / Vatican (2020) | **BP** | draft | draft | Include 2020 invocations (*Mother of Mercy*, *Hope*, *Solace of Migrants*) |
-| [ ] | `litany-of-sacred-heart.md` | **EI** / Vatican | **BP** | draft | draft | All invocations & closing Collect |
-| [ ] | `litany-of-saints.md` | **RM** / **LOTH** | **BP-LIT** / **BP** | draft | draft | Short-form list & standard responses |
+| [ ] | `litany-of-loreto.md` | **EI** / Vatican (2020) | **BP** | draft | verified | Include 2020 invocations (*Mother of Mercy*, *Hope*, *Solace of Migrants*) |
+| [ ] | `litany-of-sacred-heart.md` | **EI** / Vatican | **BP** | draft | verified | All invocations & closing Collect |
+| [ ] | `litany-of-saints.md` | **RM** / **LOTH** | **BP-LIT** / **BP** | draft | verified | Short-form list & standard responses |
 
 ---
 
@@ -189,13 +189,13 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 | Phase 0 | `status_en` metadata & UI draft tags | 4 code files | Done |
 | Phase 1A | Core Short Prayers | 3 | 3 / 3 |
 | Phase 1B | Creeds & Contrition | 4 | 4 / 3 |
-| Phase 2A | Priority Marian Fixes | 3 | 0 / 2 |
-| Phase 2B | Rosary & Protection | 3 | 0 / 1 |
-| Phase 3A | Morning, Angel & Meals | 3 | 0 / 1 |
-| Phase 3B | Acts & Evening | 4 | 0 / 1 |
-| Phase 4A | Holy Spirit & Divine Mercy | 2 | 0 / 2 |
-| Phase 4B | Gospel Canticles | 3 | 0 / 3 |
-| Phase 4C | Seasonal Antiphons & Hymn | 2 | 0 / 2 |
+| Phase 2A | Priority Marian Fixes | 3 | 0 / 3 |
+| Phase 2B | Rosary & Protection | 3 | 1 / 2 |
+| Phase 3A | Morning, Angel & Meals | 3 | 0 / 3 |
+| Phase 3B | Acts & Evening | 4 | 3 / 1 |
+| Phase 4A | Holy Spirit & Divine Mercy | 2 | 1 / 1 |
+| Phase 4B | Gospel Canticles | 3 | 2 / 0 |
+| Phase 4C | Seasonal Antiphons & Hymn | 2 | 1 / 1 |
 | Phase 5A | Stations of the Cross | 1 | 0 / 1 |
 | Phase 5B | Litanies | 3 | 0 / 3 |
-| **Total** | **Prayers** | **31** | **7 / 11** |
+| **Total** | **Prayers** | **31** | **15 / 21** |

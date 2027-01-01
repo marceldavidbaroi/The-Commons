@@ -8,8 +8,9 @@ summary_en: A brief five-step review of the day before night prayer or the Sacra
 summary_bn: নৈশ প্রার্থনা বা মিলন-সংস্কারের (পাপস্বীকার) আগে দিনের সংক্ষিপ্ত পাঁচ-ধাপের আত্মপরীক্ষা।
 about_en: Shaping a nightly review in the tradition of St. Ignatius of Loyola’s Daily Examen, the Examination of Conscience begins with gratitude before reviewing faults and forming a concrete resolution (CCC 1454). It is commonly prayed before Night Prayer (Compline) and in preparation for the Sacrament of Reconciliation.
 about_bn: সাধু ইগনাতিয়ুস লয়োলার দৈনিক আত্মপরীক্ষার ঐতিহ্যে গঠিত এই পাঁচ-ধাপের প্রার্থনা প্রথমে ঈশ্বরকে ধন্যবাদ জানিয়ে তারপর নিজের ভুলত্রুটি পর্যালোচনা ও আগামীকালের সংকল্প নিতে সাহায্য করে (CCC 1454)। এটি সাধারণত রাতের ঘুমের আগে ও মিলন-সংস্কার (পাপস্বীকার) গ্রহণের প্রস্তুতি হিসেবে পাঠ করা হয়।
-source_en: Traditional Catholic / USCCB
+source_en: Traditional Ignatian Examen (USCCB)
 source_bn: ভক্তিপুষ্প (CBCB)
+status_en: verified
 status_bn: draft
 ---
 
