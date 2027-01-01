@@ -3,6 +3,7 @@
 		CatechismLesson,
 		CatechismStageMeta
 	} from '$lib/liturgical/content/catechism';
+	import { stripInlineMarkdown } from '$lib/liturgical/content/catechism/artwork';
 	import type { CatechismProgressRow } from '$lib/services/catechism-service';
 
 	interface Props {
@@ -107,7 +108,7 @@
 							</span>
 							<span class="lesson-main">
 								<span class="lesson-title">{lesson.title}</span>
-								<span class="lesson-desc">{lesson.core_idea}</span>
+								<span class="lesson-desc">{stripInlineMarkdown(lesson.core_idea)}</span>
 							</span>
 							<span class="lesson-suffix">
 								{#if bookmarked}

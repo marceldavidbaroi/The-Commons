@@ -197,6 +197,255 @@ const LESSON_BY_SLUG = new Map<string, CatechismLesson>(
 	CATECHISM_LESSONS.map((lesson) => [lesson.slug, lesson])
 );
 
+export interface CompendiumSection {
+	slug: string;
+	part: 1 | 2 | 3 | 4;
+	order: number;
+	title: string;
+	start_number: number;
+	end_number: number;
+	qa_count: number;
+	qas: CompendiumQA[];
+}
+
+export interface CompendiumPartMeta {
+	part: 1 | 2 | 3 | 4;
+	short_label: string;
+	title: string;
+	subtitle: string;
+	qa_count: number;
+	section_count: number;
+}
+
+const PART_META_BASE: { part: 1 | 2 | 3 | 4; short_label: string; title: string; subtitle: string }[] = [
+	{
+		part: 1,
+		short_label: 'Believe',
+		title: 'Part 1: The Profession of Faith',
+		subtitle: 'Creed, Revelation, Trinity, Creation, Christ & the Church'
+	},
+	{
+		part: 2,
+		short_label: 'Worship',
+		title: 'Part 2: The Celebration of the Christian Mystery',
+		subtitle: 'Liturgy, the Seven Sacraments, Sacramentals & Funerals'
+	},
+	{
+		part: 3,
+		short_label: 'Live',
+		title: 'Part 3: Life in Christ',
+		subtitle: 'Dignity, Beatitudes, Virtues, Grace & the Ten Commandments'
+	},
+	{
+		part: 4,
+		short_label: 'Pray',
+		title: 'Part 4: Christian Prayer',
+		subtitle: 'Revelation, Tradition, Life of Prayer & the Our Father'
+	}
+];
+
+function formatSectionTitle(raw: string): string {
+	const cleaned = raw.replace(/\s+/g, ' ').trim();
+	// Convert ALL-CAPS Vatican headings to readable Title Case while preserving short acronyms
+	if (cleaned === cleaned.toUpperCase() && /[A-Z]{4,}/.test(cleaned)) {
+		return cleaned
+			.toLowerCase()
+			.replace(/(^|[\s“‘(-])([a-z])/g, (_, prefix: string, ch: string) => prefix + ch.toUpperCase());
+	}
+	return cleaned;
+}
+
+export const COMPENDIUM_SECTIONS: CompendiumSection[] = (() => {
+	const sections: CompendiumSection[] = [];
+	let current: CompendiumSection | null = null;
+	let currentKey = '';
+
+	for (const qa of COMPENDIUM_QAS) {
+		const key = `${qa.part}::${qa.section}`;
+		if (!current || key !== currentKey) {
+			currentKey = key;
+			current = {
+				slug: `compendium-p${qa.part}-${qa.number}-${qa.number}`,
+				part: qa.part,
+				order: sections.length + 1,
+				title: formatSectionTitle(qa.section),
+				start_number: qa.number,
+				end_number: qa.number,
+				qa_count: 1,
+				qas: [qa]
+			};
+			sections.push(current);
+		} else {
+			current.end_number = qa.number;
+			current.qa_count += 1;
+			current.slug = `compendium-p${current.part}-${current.start_number}-${current.end_number}`;
+			current.qas.push(qa);
+		}
+	}
+	return sections;
+})();
+
+const SECTION_BY_SLUG = new Map<string, CompendiumSection>(
+	COMPENDIUM_SECTIONS.map((s) => [s.slug, s])
+);
+
+export const COMPENDIUM_PARTS: CompendiumPartMeta[] = PART_META_BASE.map((base) => {
+	const partSections = COMPENDIUM_SECTIONS.filter((s) => s.part === base.part);
+	return {
+		...base,
+		section_count: partSections.length,
+		qa_count: partSections.reduce((sum, s) => sum + s.qa_count, 0)
+	};
+});
+
+export function getCompendiumSection(slug: string): CompendiumSection | undefined {
+	return SECTION_BY_SLUG.get(slug);
+}
+
+export function getCompendiumPartSections(part: 1 | 2 | 3 | 4): CompendiumSection[] {
+	return COMPENDIUM_SECTIONS.filter((s) => s.part === part);
+}
+
+export function getAdjacentCompendiumSections(slug: string): {
+	prev: CompendiumSection | null;
+	next: CompendiumSection | null;
+} {
+	const idx = COMPENDIUM_SECTIONS.findIndex((s) => s.slug === slug);
+	if (idx === -1) return { prev: null, next: null };
+	return {
+		prev: idx > 0 ? COMPENDIUM_SECTIONS[idx - 1] : null,
+		next: idx < COMPENDIUM_SECTIONS.length - 1 ? COMPENDIUM_SECTIONS[idx + 1] : null
+	};
+}
+
+export interface DailyCatechismItem {
+	slug: string;
+	kind: 'lesson' | 'section';
+	level: 1 | 2;
+	label: string;
+	title: string;
+	preview: string;
+	href: string;
+}
+
+export interface DailyCatechismQueue {
+	items: DailyCatechismItem[];
+	bonusItem: DailyCatechismItem | null;
+	doneToday: boolean;
+	caughtUpFromMissedDay: boolean;
+	completedCount: number;
+	totalCount: number;
+}
+
+export const CATECHISM_DAILY_SEQUENCE: DailyCatechismItem[] = [
+	...CATECHISM_LESSONS.map((lesson) => {
+		const stage = getStageMeta(lesson.stage);
+		return {
+			slug: lesson.slug,
+			kind: 'lesson' as const,
+			level: 1 as const,
+			label: `Level 1 · ${stage?.title ?? lesson.stage}`,
+			title: lesson.title,
+			preview: lesson.core_idea,
+			href: `/faith/catechism/${lesson.slug}`
+		};
+	}),
+	...COMPENDIUM_SECTIONS.map((section) => {
+		const part = COMPENDIUM_PARTS.find((p) => p.part === section.part);
+		const firstQa = section.qas[0];
+		const rawPreview = firstQa ? `${firstQa.question} — ${firstQa.answer}` : '';
+		return {
+			slug: section.slug,
+			kind: 'section' as const,
+			level: 2 as const,
+			label: `Level 2 · ${part?.title ?? `Part ${section.part}`}`,
+			title: section.title,
+			preview: rawPreview.length > 180 ? `${rawPreview.slice(0, 180).trim()}…` : rawPreview,
+			href: `/faith/catechism/compendium/${section.slug}`
+		};
+	})
+];
+
+function toLocalDateKey(iso: string): string {
+	return iso.slice(0, 10);
+}
+
+function diffDays(earlierIso: string, laterIso: string): number {
+	const a = Date.parse(`${earlierIso}T00:00:00Z`);
+	const b = Date.parse(`${laterIso}T00:00:00Z`);
+	if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+	return Math.round((b - a) / (24 * 60 * 60 * 1000));
+}
+
+/**
+ * Compute the gentle daily Catechism reading queue:
+ * - Sequence: Level 1 (27 lessons) -> Level 2 (89 Compendium sections)
+ * - Minimum 1 item per day; capped at 2 unread items if a previous day was missed
+ * - If at least 1 item was completed today, returns doneToday=true + 1 optional bonusItem
+ */
+export function getDailyCatechismQueue(
+	progressMap: Map<string, { status: string; completed_at: string | null }>,
+	todayIso: string
+): DailyCatechismQueue {
+	const unread: DailyCatechismItem[] = [];
+	let completedCount = 0;
+	let completedToday = false;
+	let lastCompletedDate: string | null = null;
+
+	for (const item of CATECHISM_DAILY_SEQUENCE) {
+		const row = progressMap.get(item.slug);
+		if (row?.status === 'completed') {
+			completedCount += 1;
+			if (row.completed_at) {
+				const dateKey = toLocalDateKey(row.completed_at);
+				if (dateKey === todayIso) completedToday = true;
+				if (!lastCompletedDate || dateKey > lastCompletedDate) {
+					lastCompletedDate = dateKey;
+				}
+			}
+		} else {
+			unread.push(item);
+		}
+	}
+
+	const totalCount = CATECHISM_DAILY_SEQUENCE.length;
+
+	if (unread.length === 0) {
+		return {
+			items: [],
+			bonusItem: null,
+			doneToday: true,
+			caughtUpFromMissedDay: false,
+			completedCount,
+			totalCount
+		};
+	}
+
+	if (completedToday) {
+		return {
+			items: [],
+			bonusItem: unread[0] ?? null,
+			doneToday: true,
+			caughtUpFromMissedDay: false,
+			completedCount,
+			totalCount
+		};
+	}
+
+	const missedPreviousDay =
+		lastCompletedDate !== null && diffDays(lastCompletedDate, todayIso) >= 2;
+	const maxItems = missedPreviousDay ? 2 : 1;
+
+	return {
+		items: unread.slice(0, maxItems),
+		bonusItem: null,
+		doneToday: false,
+		caughtUpFromMissedDay: missedPreviousDay && unread.length >= 2,
+		completedCount,
+		totalCount
+	};
+}
+
 export function getLesson(slug: string): CatechismLesson | undefined {
 	return LESSON_BY_SLUG.get(slug);
 }

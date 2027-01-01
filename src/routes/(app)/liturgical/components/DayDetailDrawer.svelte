@@ -17,6 +17,7 @@
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 	import ExternalLinksHelp from './ExternalLinksHelp.svelte';
 	import PrayerInfoButton from './PrayerInfoButton.svelte';
+	import DailyCatechismTab from './DailyCatechismTab.svelte';
 
 	interface Props {
 		day: LiturgicalDay | null;
@@ -25,7 +26,7 @@
 
 	let { day, onClose }: Props = $props();
 
-	type PrimaryTab = 'details' | 'readings' | 'prayers';
+	type PrimaryTab = 'details' | 'readings' | 'prayers' | 'catechism';
 	type PrayerSlotTab = 'morning' | 'midday' | 'evening' | 'night';
 
 	function getDefaultPrayerSlot(): PrayerSlotTab {
@@ -36,7 +37,7 @@
 		return 'night';
 	}
 
-	const PRIMARY_TABS: readonly PrimaryTab[] = ['details', 'readings', 'prayers'];
+	const PRIMARY_TABS: readonly PrimaryTab[] = ['details', 'readings', 'prayers', 'catechism'];
 	const PRAYER_SLOT_TABS: readonly PrayerSlotTab[] = ['morning', 'midday', 'evening', 'night'];
 	const PRAYER_LANGS: readonly PrayerLang[] = ['bn', 'en'];
 
@@ -329,6 +330,16 @@
 			>
 				Prayers
 			</button>
+			<button
+				type="button"
+				role="tab"
+				class="primary-tab"
+				class:active={primaryTab === 'catechism'}
+				aria-selected={primaryTab === 'catechism'}
+				onclick={() => (primaryTab = 'catechism')}
+			>
+				Catechism
+			</button>
 		</nav>
 
 		<!-- Scrollable Content -->
@@ -566,6 +577,8 @@
 				<a href="/faith/daily-prayer" class="quiet-cta">
 					Open full Daily Prayer library &rarr;
 				</a>
+			{:else if primaryTab === 'catechism'}
+				<DailyCatechismTab onNavigate={onClose} />
 			{/if}
 		</div>
 

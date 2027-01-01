@@ -3,9 +3,16 @@ import {
 	CATECHISM_LESSONS,
 	CATECHISM_STAGES,
 	COMPENDIUM_FORMULAS,
+	COMPENDIUM_PARTS,
 	COMPENDIUM_QAS,
+	COMPENDIUM_SECTIONS,
+	CATECHISM_DAILY_SEQUENCE,
 	SCRIPTURE_VERSES,
+	getAdjacentCompendiumSections,
 	getAdjacentLessons,
+	getCompendiumPartSections,
+	getCompendiumSection,
+	getDailyCatechismQueue,
 	getLesson,
 	getStageFormulas,
 	getStageLessons,
@@ -80,5 +87,59 @@ describe('catechism content loader', () => {
 
 		const prayerOnly = searchCatechism('contemplative prayer');
 		expect(prayerOnly.qas.some((qa) => qa.number === 571)).toBe(true);
+	});
+
+	it('groups all 598 Compendium Q&As into 4 Parts and sequential Level 2 sections', () => {
+		expect(COMPENDIUM_PARTS).toHaveLength(4);
+		const totalQAs = COMPENDIUM_PARTS.reduce((sum, p) => sum + p.qa_count, 0);
+		expect(totalQAs).toBe(598);
+		expect(COMPENDIUM_SECTIONS.length).toBeGreaterThan(50);
+
+		const p1Sections = getCompendiumPartSections(1);
+		expect(p1Sections[0].start_number).toBe(1);
+		expect(getCompendiumSection(p1Sections[0].slug)?.qa_count).toBe(p1Sections[0].qa_count);
+
+		const adj = getAdjacentCompendiumSections(COMPENDIUM_SECTIONS[0].slug);
+		expect(adj.prev).toBeNull();
+		expect(adj.next?.slug).toBe(COMPENDIUM_SECTIONS[1].slug);
+	});
+
+	it('builds the gentle daily Catechism queue (Level 1 -> Level 2, max 2 catch-up)', () => {
+		expect(CATECHISM_DAILY_SEQUENCE).toHaveLength(116);
+
+		// Fresh user gets 1 item (Level 1 #1)
+		const emptyQueue = getDailyCatechismQueue(new Map(), '2027-01-05');
+		expect(emptyQueue.items).toHaveLength(1);
+		expect(emptyQueue.items[0].slug).toBe('what-is-the-catechism');
+		expect(emptyQueue.doneToday).toBe(false);
+
+		// Missed multiple days -> capped strictly at 2 unread items
+		const missedMap = new Map([
+			['what-is-the-catechism', { status: 'completed', completed_at: '2027-01-01T08:00:00Z' }]
+		]);
+		const missedQueue = getDailyCatechismQueue(missedMap, '2027-01-05');
+		expect(missedQueue.items).toHaveLength(2);
+		expect(missedQueue.caughtUpFromMissedDay).toBe(true);
+		expect(missedQueue.items[0].slug).toBe('four-pillars-one-story');
+
+		// Already completed one today -> doneToday + 1 optional bonus item
+		const todayMap = new Map([
+			['what-is-the-catechism', { status: 'completed', completed_at: '2027-01-05T08:00:00Z' }]
+		]);
+		const doneQueue = getDailyCatechismQueue(todayMap, '2027-01-05');
+		expect(doneQueue.doneToday).toBe(true);
+		expect(doneQueue.items).toHaveLength(0);
+		expect(doneQueue.bonusItem?.slug).toBe('four-pillars-one-story');
+
+		// Finishing all 27 Level 1 lessons automatically rolls into Level 2 #1
+		const allL1 = new Map(
+			CATECHISM_LESSONS.map((l) => [
+				l.slug,
+				{ status: 'completed', completed_at: '2027-01-04T08:00:00Z' }
+			])
+		);
+		const l2Queue = getDailyCatechismQueue(allL1, '2027-01-05');
+		expect(l2Queue.items[0].level).toBe(2);
+		expect(l2Queue.items[0].slug).toBe(COMPENDIUM_SECTIONS[0].slug);
 	});
 });
