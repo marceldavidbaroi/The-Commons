@@ -21,10 +21,30 @@
 
 	let { day, onClose }: Props = $props();
 
-	let copiedKey = $state<string | null>(null);
+	type PrimaryTab = 'readings' | 'prayers';
+	type PrayerSlotTab = 'morning' | 'midday' | 'evening' | 'night';
+
+	function getDefaultPrayerSlot(): PrayerSlotTab {
+		const hour = new Date().getHours();
+		if (hour < 11) return 'morning';
+		if (hour < 17) return 'midday';
+		if (hour < 20) return 'evening';
+		return 'night';
+	}
+
+	let primaryTab = $state<PrimaryTab>('readings');
+	let prayerTab = $state<PrayerSlotTab>(getDefaultPrayerSlot());
+	let detailsOpen = $state(false);
 	let openPrayerSlug = $state<string | null>(null);
+	let copiedKey = $state<string | null>(null);
 
 	const PSALTER_ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
+	const PRAYER_TABS: Array<{ id: PrayerSlotTab; label: string }> = [
+		{ id: 'morning', label: 'Morning' },
+		{ id: 'midday', label: 'Midday' },
+		{ id: 'evening', label: 'Evening' },
+		{ id: 'night', label: 'Night' }
+	];
 
 	const seasonMeta = $derived(day ? SEASONS[day.season] : null);
 	const accentHex = $derived(day ? VESTMENT_COLOR_HEX[day.celebration.color] : '#1E6B52');
@@ -32,80 +52,97 @@
 	const lectioGuide = $derived(getTermGuide('lectio-divina'));
 	const externalLinks = $derived(day ? getLiturgicalExternalLinks(day.date) : []);
 
-	const infoChips = $derived.by(() => {
+	const heroMetaLine = $derived.by(() => {
+		if (!day) return '';
+		const parts: string[] = [`Rosary: ${day.rosary.name_en}`];
+		if (day.observances.fasting === 'fast_and_abstain') parts.push('Fast & Abstain');
+		else if (day.observances.fasting === 'abstain') parts.push('Abstain');
+		if (day.observances.isFirstFriday) parts.push('First Friday');
+		if (day.observances.isFirstSaturday) parts.push('First Saturday');
+		if (day.observances.octaveDay) parts.push(`Octave Day ${day.observances.octaveDay}`);
+		return parts.join(' · ');
+	});
+
+	const detailFacts = $derived.by(() => {
 		if (!day) return [];
-		const chips: Array<{
-			label: string;
-			tone: 'neutral' | 'positive' | 'muted' | 'warn' | 'accent';
-			title?: string;
-		}> = [
+		const facts: Array<{ label: string; value: string; note?: string }> = [
 			{
-				label: `Psalter Week ${PSALTER_ROMAN[day.psalterWeek] ?? day.psalterWeek}`,
-				tone: 'neutral'
+				label: 'Psalter Week',
+				value: `Week ${PSALTER_ROMAN[day.psalterWeek] ?? day.psalterWeek}`
 			},
 			{
-				label: day.massRules.gloria ? 'Gloria' : 'No Gloria',
-				tone: day.massRules.gloria ? 'positive' : 'muted'
+				label: 'Mass Parts',
+				value: [
+					day.massRules.gloria ? 'Gloria' : 'No Gloria',
+					day.massRules.creed ? 'Creed' : null,
+					day.massRules.acclamation === 'alleluia' ? 'Alleluia' : 'No Alleluia'
+				]
+					.filter(Boolean)
+					.join(' · ')
+			},
+			{
+				label: 'Monthly Dedication',
+				value: `${day.monthlyDedication.title_en} (${day.monthlyDedication.title_bn})`
 			}
 		];
 
-		if (day.massRules.creed) {
-			chips.push({ label: 'Creed', tone: 'positive' });
-		}
-
-		chips.push({
-			label: day.massRules.acclamation === 'alleluia' ? 'Alleluia' : 'No Alleluia',
-			tone: day.massRules.acclamation === 'alleluia' ? 'positive' : 'muted'
-		});
-
-		if (day.observances.fasting === 'fast_and_abstain') {
-			chips.push({ label: 'Fast & Abstain', tone: 'warn' });
-		} else if (day.observances.fasting === 'abstain') {
-			chips.push({ label: 'Abstain', tone: 'warn' });
-		} else if (day.observances.abstinenceDispensed) {
-			chips.push({
-				label: 'Abstinence Lifted',
-				tone: 'positive',
-				title: 'Solemnity on Friday lifts Friday abstinence'
-			});
-		}
-
 		if (day.observances.isHolyDayOfObligation) {
-			chips.push({
-				label: 'HDO',
-				tone: 'accent',
-				title: day.observances.isRegionalTransferable
-					? 'Holy Day of Obligation (local bishops’ conference may transfer or dispense)'
-					: 'Holy Day of Obligation'
+			facts.push({
+				label: 'Obligation',
+				value: 'Holy Day of Obligation',
+				note: day.observances.isRegionalTransferable
+					? 'Local bishops’ conference may transfer or dispense.'
+					: undefined
 			});
 		}
 
-		if (day.observances.octaveDay) {
-			chips.push({ label: `Octave Day ${day.observances.octaveDay}`, tone: 'accent' });
+		if (day.observances.abstinenceDispensed) {
+			facts.push({
+				label: 'Abstinence',
+				value: 'Lifted today (Friday Solemnity)'
+			});
 		}
 
-		return chips;
+		return facts;
 	});
 
-	const todayPrayers = $derived.by(() => {
+	const specialPrayers = $derived.by(() => {
 		if (!day) return [];
-		const list: Array<{ doc: PrayerDoc; tag: string }> = [];
+		const list: PrayerDoc[] = [];
 		const seen = new Set<string>();
-
-		const add = (slug: string | undefined, tag: string) => {
+		const add = (slug: string | undefined) => {
 			if (!slug || seen.has(slug)) return;
 			const doc = getPrayer(slug);
 			if (!doc) return;
 			seen.add(slug);
-			list.push({ doc, tag });
+			list.push(doc);
+		};
+		add(day.celebration.prayer_slug);
+		for (const dev of day.devotions) {
+			add(dev.prayer_slug);
+		}
+		return list;
+	});
+
+	const displayedPrayers = $derived.by(() => {
+		if (!day) return [];
+		const seasonalSlug = day.season === 'easter' ? 'regina-caeli' : 'angelus';
+		const slotSlugs: Record<PrayerSlotTab, string[]> = {
+			morning: ['morning-offering', 'guardian-angel', 'benedictus'],
+			midday: [seasonalSlug, 'divine-mercy-chaplet'],
+			evening: ['magnificat', seasonalSlug],
+			night: ['examination-of-conscience', 'act-of-contrition', 'nunc-dimittis', 'salve-regina']
 		};
 
-		add(day.celebration.prayer_slug, 'Feast');
-		for (const dev of day.devotions) {
-			add(dev.prayer_slug, 'Devotion');
+		const list: PrayerDoc[] = [];
+		const seen = new Set<string>();
+		for (const slug of slotSlugs[prayerTab]) {
+			if (seen.has(slug)) continue;
+			const doc = getPrayer(slug);
+			if (!doc) continue;
+			seen.add(slug);
+			list.push(doc);
 		}
-		add(day.season === 'easter' ? 'regina-caeli' : 'angelus', 'Seasonal');
-
 		return list;
 	});
 
@@ -130,7 +167,7 @@
 			{
 				key: 'psalm',
 				label: 'Responsorial Psalm',
-				labelBn: 'গীতসংহিতা',
+				labelBn: 'সামসঙ্গীত',
 				ref: day.readings.psalm,
 				refBn: formatCitationBangla(day.readings.psalm),
 				testament: getTestament(day.readings.psalm)
@@ -179,22 +216,19 @@
 <svelte:window onkeydown={handleKeydown} />
 
 {#if day && seasonMeta && rankInfo}
-	<div
-		class="drawer-backdrop"
-		role="presentation"
-		onclick={onClose}
-	></div>
+	<div class="drawer-backdrop" role="presentation" onclick={onClose}></div>
 
 	<aside
 		class="drawer-panel"
 		style="--vestment-accent: {accentHex};"
 		aria-label="Liturgical Day Details"
 	>
+		<!-- Header -->
 		<header class="drawer-header">
 			<div class="drawer-header-meta">
 				<span class="drawer-date">{formatDisplayDate(day.date)}</span>
-				<span class="drawer-cycle-tag">
-					{seasonMeta.name_en} &bull; Year {day.sundayCycle} &bull; Cycle {day.weekdayCycle}
+				<span class="drawer-cycle">
+					{seasonMeta.name_en} &middot; Year {day.sundayCycle} &middot; Cycle {day.weekdayCycle}
 				</span>
 			</div>
 			<button type="button" class="drawer-close" onclick={onClose} aria-label="Close drawer">
@@ -202,6 +236,7 @@
 			</button>
 		</header>
 
+		<!-- Calm Hero -->
 		<div class="drawer-hero">
 			<div class="drawer-title-row">
 				<h2 class="drawer-title">{day.celebration.title_en}</h2>
@@ -210,85 +245,84 @@
 				</span>
 			</div>
 			<p class="drawer-title-bn" lang="bn">{day.celebration.title_bn}</p>
+			<p class="drawer-summary">{day.celebration.one_liner_en ?? seasonMeta.theme_en}</p>
 
-			<div class="drawer-rosary">
-				<span>Rosary: <strong>{day.rosary.name_en}</strong></span>
-				<span lang="bn" class="drawer-rosary-bn">({day.rosary.name_bn})</span>
+			<div class="hero-meta-bar">
+				<span class="hero-meta-text">{heroMetaLine}</span>
+				<button
+					type="button"
+					class="details-toggle"
+					aria-expanded={detailsOpen}
+					onclick={() => (detailsOpen = !detailsOpen)}
+				>
+					Details {detailsOpen ? '▴' : '▾'}
+				</button>
 			</div>
 
-			<div class="drawer-monthly">
-				<span>Monthly Dedication: <strong>{day.monthlyDedication.title_en}</strong></span>
-				<span lang="bn" class="drawer-monthly-bn">({day.monthlyDedication.title_bn})</span>
-			</div>
-
-			<div class="info-chips-row" aria-label="Liturgical rules for today">
-				{#each infoChips as chip (chip.label)}
-					<span
-						class="info-chip info-chip-{chip.tone}"
-						title={chip.title}
-					>
-						{chip.label}
-					</span>
-				{/each}
-			</div>
-		</div>
-
-		<div class="drawer-body">
-			{#if day.devotions.length > 0}
-				<section class="devotions-banner" aria-label="Today's Devotions">
-					<h3 class="section-label">
-						Today's Devotions <span class="section-label-bn" lang="bn">(আজকের ভক্তি)</span>
-					</h3>
-					<ul class="devotions-list">
-						{#each day.devotions as dev (dev.id)}
-							<li class="devotion-item">
-								<div class="devotion-head">
-									<span class="devotion-title">{dev.title_en}</span>
-									{#if dev.progressLabel}
-										<span class="devotion-progress">{dev.progressLabel}</span>
+			{#if detailsOpen}
+				<div class="details-panel">
+					<p class="details-summary-bn" lang="bn">
+						{day.celebration.one_liner_bn ?? seasonMeta.theme_bn}
+					</p>
+					<dl class="facts-list">
+						{#each detailFacts as fact (fact.label)}
+							<div class="fact-row">
+								<dt>{fact.label}</dt>
+								<dd>
+									{fact.value}
+									{#if fact.note}
+										<span class="fact-note">{fact.note}</span>
 									{/if}
-								</div>
-								<span class="devotion-title-bn" lang="bn">{dev.title_bn}</span>
-								{#if dev.note_en}
-									<p class="devotion-note">{dev.note_en}</p>
-								{/if}
-								{#if dev.note_bn}
-									<p class="devotion-note devotion-note-bn" lang="bn">{dev.note_bn}</p>
-								{/if}
-							</li>
+								</dd>
+							</div>
 						{/each}
-					</ul>
-				</section>
-			{/if}
-
-			<!-- 1. Today's Readings -->
-			<section class="drawer-section">
-				<div class="section-head-row">
-					<h3 class="section-label">
-						1. Today's Readings <span class="section-label-bn" lang="bn">(পাঠমালা)</span>
-					</h3>
-					{#if lectioGuide}
-						<a href="/faith/bible-history?entry=lectio-divina" class="lectio-link">
-							Lectio Divina &rarr;
-						</a>
+					</dl>
+					{#if day.displaced.length > 0}
+						<div class="displaced-line">
+							<strong>Also commemorated:</strong>
+							{day.displaced.map((d) => d.title_en).join(', ')}
+						</div>
 					{/if}
 				</div>
+			{/if}
+		</div>
+
+		<!-- Primary Tabs: Readings | Prayers -->
+		<nav class="primary-tabs" role="tablist" aria-label="Day content">
+			<button
+				type="button"
+				role="tab"
+				class="primary-tab"
+				class:active={primaryTab === 'readings'}
+				aria-selected={primaryTab === 'readings'}
+				onclick={() => (primaryTab = 'readings')}
+			>
+				Readings
+			</button>
+			<button
+				type="button"
+				role="tab"
+				class="primary-tab"
+				class:active={primaryTab === 'prayers'}
+				aria-selected={primaryTab === 'prayers'}
+				onclick={() => (primaryTab = 'prayers')}
+			>
+				Prayers
+			</button>
+		</nav>
+
+		<!-- Scrollable Content -->
+		<div class="drawer-body">
+			{#if primaryTab === 'readings'}
 				{#if readingRows.length > 0}
 					<div class="readings-list">
 						{#each readingRows as row (row.key)}
 							<div class="reading-row">
 								<div class="reading-info">
 									<span class="reading-type">
-										{row.label}
-										<span class="reading-type-bn" lang="bn">&bull; {row.labelBn}</span>
+										{row.label} &middot; <span lang="bn">{row.labelBn}</span>
 										{#if row.testament}
-											<span
-												class="testament-chip"
-												class:testament-ot={row.testament === 'OT'}
-												class:testament-nt={row.testament === 'NT'}
-											>
-												{row.testament === 'OT' ? 'Old Testament' : 'New Testament'}
-											</span>
+											&middot; <span class="testament-label">{row.testament}</span>
 										{/if}
 									</span>
 									<span class="reading-ref">{row.ref}</span>
@@ -297,7 +331,7 @@
 								<div class="reading-actions">
 									<button
 										type="button"
-										class="mini-btn"
+										class="action-btn"
 										onclick={() => copyCitation(row.key, row.ref)}
 									>
 										{copiedKey === row.key ? 'Copied' : 'Copy'}
@@ -306,105 +340,137 @@
 										href={getBibleSearchUrl(row.ref)}
 										target="_blank"
 										rel="noopener noreferrer"
-										class="mini-btn mini-btn-link"
+										class="action-btn"
 									>
-										Open in Bible &nearr;
+										Bible &nearr;
 									</a>
 								</div>
 							</div>
 						{/each}
 					</div>
 				{:else}
-					<p class="no-readings">
-						Daily readings are not yet added for this weekday.
-					</p>
+					<p class="empty-text">Daily readings are not yet added for this weekday.</p>
 				{/if}
-			</section>
 
-			<!-- 2. Today's Prayers -->
-			{#if todayPrayers.length > 0}
-				<section class="drawer-section">
-					<h3 class="section-label">
-						2. Today's Prayers <span class="section-label-bn" lang="bn">(আজকের প্রার্থনা)</span>
-					</h3>
-					<div class="prayers-list">
-						{#each todayPrayers as item (item.doc.slug)}
-							{@const isOpen = openPrayerSlug === item.doc.slug}
-							<div class="prayer-item">
-								<button
-									type="button"
-									class="prayer-toggle"
-									aria-expanded={isOpen}
-									onclick={() =>
-										(openPrayerSlug = isOpen ? null : item.doc.slug)}
-								>
-									<span class="prayer-toggle-left">
-										<strong>{item.doc.title_en}</strong>
-										<span lang="bn" class="prayer-toggle-bn">({item.doc.title_bn})</span>
-									</span>
-									<span class="prayer-toggle-right">
-										<span class="prayer-tag">{item.tag}</span>
-										<span class="chevron">{isOpen ? '▾' : '▸'}</span>
-									</span>
-								</button>
-
-								{#if isOpen}
-									<div class="prayer-content">
-										{@html renderLiturgicalMarkdown(item.doc.body)}
-									</div>
+				{#if lectioGuide}
+					<a href="/faith/bible-history?entry=lectio-divina" class="quiet-cta">
+						Pray these readings with Lectio Divina &rarr;
+					</a>
+				{/if}
+			{:else}
+				<!-- Active devotions & feast prayer (pinned for the whole day) -->
+				{#if day.devotions.length > 0 || specialPrayers.length > 0}
+					<div class="devotions-note">
+						{#each day.devotions as dev (dev.id)}
+							<div class="devotion-line">
+								<span class="devotion-title">
+									{dev.title_en}
+									{#if dev.progressLabel}
+										<span class="devotion-progress">{dev.progressLabel}</span>
+									{/if}
+								</span>
+								<span class="devotion-bn" lang="bn">{dev.title_bn}</span>
+								{#if dev.note_en}
+									<span class="devotion-desc">{dev.note_en}</span>
 								{/if}
 							</div>
 						{/each}
-					</div>
-				</section>
-			{/if}
 
-			<!-- 3. About Today -->
-			<section class="drawer-section">
-				<h3 class="section-label">{todayPrayers.length > 0 ? '3.' : '2.'} About Today</h3>
-				<p class="summary-en">
-					{day.celebration.one_liner_en ?? seasonMeta.theme_en}
-				</p>
-				<p class="summary-bn" lang="bn">
-					{day.celebration.one_liner_bn ?? seasonMeta.theme_bn}
-				</p>
-
-				{#if day.displaced.length > 0}
-					<div class="displaced-box">
-						<span class="displaced-label">Also commemorated today:</span>
-						{#each day.displaced as item (item.id)}
-							<div class="displaced-item">
-								<span>{item.title_en}</span>
-								<span class="displaced-bn" lang="bn">({item.title_bn})</span>
+						{#if specialPrayers.length > 0}
+							<div class="special-prayers">
+								{#each specialPrayers as sp (sp.slug)}
+									{@const spOpen = openPrayerSlug === `sp:${sp.slug}`}
+									<button
+										type="button"
+										class="special-prayer-btn"
+										aria-expanded={spOpen}
+										onclick={() => (openPrayerSlug = spOpen ? null : `sp:${sp.slug}`)}
+									>
+										<span>Feast / Devotion Prayer: <strong>{sp.title_en}</strong></span>
+										<span class="chevron">{spOpen ? '▾' : '▸'}</span>
+									</button>
+									{#if spOpen}
+										<div class="prayer-content special-prayer-content">
+											{@html renderLiturgicalMarkdown(sp.body)}
+										</div>
+									{/if}
+								{/each}
 							</div>
-						{/each}
+						{/if}
 					</div>
 				{/if}
-			</section>
 
-			<!-- External References -->
-			<section class="drawer-section" aria-label="External liturgical references">
-				<div class="ext-head-row">
-					<h3 class="section-label">
-						Liturgy of the Hours &amp; Propers
-						<span class="section-label-bn" lang="bn">(দিব্য প্রার্থনাক্রম)</span>
-					</h3>
-					<ExternalLinksHelp />
-				</div>
-				<div class="ext-links-row">
-					{#each externalLinks as link (link.id)}
-						<a
-							href={link.href}
-							target="_blank"
-							rel="noopener noreferrer"
-							class="ext-link-pill"
+				<!-- Prayer slot underline tabs -->
+				<div class="slot-tabs" role="tablist" aria-label="Prayer time of day">
+					{#each PRAYER_TABS as tab (tab.id)}
+						<button
+							type="button"
+							role="tab"
+							class="slot-tab"
+							class:active={prayerTab === tab.id}
+							aria-selected={prayerTab === tab.id}
+							onclick={() => {
+								prayerTab = tab.id;
+								openPrayerSlug = null;
+							}}
 						>
-							{link.label} &nearr;
-						</a>
+							{tab.label}
+						</button>
 					{/each}
 				</div>
-			</section>
+
+				<!-- Clean two-line prayer rows -->
+				<div class="prayers-list">
+					{#each displayedPrayers as doc (doc.slug)}
+						{@const isOpen = openPrayerSlug === doc.slug}
+						<div class="prayer-item">
+							<button
+								type="button"
+								class="prayer-row"
+								aria-expanded={isOpen}
+								onclick={() => (openPrayerSlug = isOpen ? null : doc.slug)}
+							>
+								<span class="prayer-text">
+									<span class="prayer-en">{doc.title_en}</span>
+									<span class="prayer-bn" lang="bn">{doc.title_bn}</span>
+								</span>
+								<span class="chevron">{isOpen ? '▾' : '▸'}</span>
+							</button>
+
+							{#if isOpen}
+								<div class="prayer-content">
+									{@html renderLiturgicalMarkdown(doc.body)}
+								</div>
+							{/if}
+						</div>
+					{/each}
+				</div>
+
+				<a href="/faith/daily-prayer" class="quiet-cta">
+					Open full Daily Prayer library &rarr;
+				</a>
+			{/if}
 		</div>
+
+		<!-- Quiet External References Footer -->
+		<footer class="drawer-footer" aria-label="External liturgical references">
+			<div class="footer-head">
+				<span class="footer-label">Full Liturgy &amp; Propers</span>
+				<ExternalLinksHelp />
+			</div>
+			<div class="footer-links">
+				{#each externalLinks as link (link.id)}
+					<a
+						href={link.href}
+						target="_blank"
+						rel="noopener noreferrer"
+						class="footer-link"
+					>
+						{link.label} &nearr;
+					</a>
+				{/each}
+			</div>
+		</footer>
 	</aside>
 {/if}
 
@@ -421,7 +487,7 @@
 		top: 0;
 		right: 0;
 		bottom: 0;
-		width: min(100vw, 600px);
+		width: min(100vw, 560px);
 		background-color: #fffdfa;
 		border-left: 4px solid var(--vestment-accent);
 		z-index: 61;
@@ -435,14 +501,14 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.9rem clamp(1.1rem, 3vw, 1.5rem);
-		border-bottom: 1px solid #e7e2d8;
+		padding: 0.85rem clamp(1.1rem, 3vw, 1.4rem);
+		border-bottom: 1px solid #ece7dc;
 	}
 
 	.drawer-header-meta {
 		display: flex;
 		flex-direction: column;
-		gap: 0.15rem;
+		gap: 0.1rem;
 	}
 
 	.drawer-date {
@@ -451,7 +517,7 @@
 		color: #1f1d1a;
 	}
 
-	.drawer-cycle-tag {
+	.drawer-cycle {
 		font-size: 0.75rem;
 		color: #6b655e;
 	}
@@ -472,10 +538,10 @@
 		background-color: #f5f2eb;
 	}
 
+	/* Hero */
 	.drawer-hero {
-		padding: 1rem clamp(1.1rem, 3vw, 1.5rem);
-		background-color: #f7f5f0;
-		border-bottom: 1px solid #e7e2d8;
+		padding: 0.95rem clamp(1.1rem, 3vw, 1.4rem) 0.85rem;
+		background-color: #f8f5ef;
 	}
 
 	.drawer-title-row {
@@ -487,244 +553,173 @@
 
 	.drawer-title {
 		margin: 0;
-		font-size: 1rem;
-		font-weight: 600;
+		font-size: 1.05rem;
+		font-weight: 650;
 		color: #1f1d1a;
-		line-height: 1.35;
+		line-height: 1.3;
 	}
 
 	.drawer-rank {
 		flex-shrink: 0;
-		font-size: 0.6875rem;
+		font-size: 0.65rem;
 		font-weight: 600;
-		padding: 0.125rem 0.5rem;
+		padding: 0.14rem 0.5rem;
 		border-radius: 9999px;
 		border: 1px solid;
 		background-color: #fffdfa;
 		text-transform: uppercase;
+		letter-spacing: 0.03em;
 	}
 
 	.drawer-title-bn {
-		margin: 0.2rem 0 0;
+		margin: 0.15rem 0 0;
 		font-size: 0.875rem;
 		color: #4f4a43;
-		line-height: 1.55;
-	}
-
-	.drawer-rosary {
-		margin-top: 0.55rem;
-		font-size: 0.75rem;
-		color: #57524b;
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.35rem;
-	}
-
-	.drawer-monthly {
-		margin-top: 0.25rem;
-		font-size: 0.72rem;
-		color: #6b655e;
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-
-	.info-chips-row {
-		margin-top: 0.6rem;
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-	}
-
-	.info-chip {
-		font-size: 0.6875rem;
-		font-weight: 500;
-		line-height: 1.1;
-		padding: 0.2rem 0.48rem;
-		border-radius: 9999px;
-		border: 1px solid #e0dad0;
-		background-color: #fffdfa;
-		color: #4f4a43;
-		white-space: nowrap;
-	}
-
-	.info-chip-positive {
-		background-color: #edf5f1;
-		border-color: #c5d8d0;
-		color: #1f5140;
-	}
-
-	.info-chip-muted {
-		background-color: #f1eee8;
-		border-color: #ded8cc;
-		color: #6e685f;
-	}
-
-	.info-chip-warn {
-		background-color: #fdf2ee;
-		border-color: #e8c7bc;
-		color: #8a3420;
-		font-weight: 600;
-	}
-
-	.info-chip-accent {
-		background-color: #f5efe2;
-		border-color: #dfd0b0;
-		color: #6a4d1b;
-		font-weight: 600;
-	}
-
-	.devotions-banner {
-		display: flex;
-		flex-direction: column;
-		gap: 0.45rem;
-		padding: 0.65rem 0.75rem;
-		background-color: #f7f4ec;
-		border: 1px solid #e2dacb;
-		border-left: 3px solid var(--vestment-accent);
-		border-radius: 6px;
-	}
-
-	.devotions-list {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.devotion-item {
-		display: flex;
-		flex-direction: column;
-		gap: 0.1rem;
-	}
-
-	.devotion-item + .devotion-item {
-		padding-top: 0.45rem;
-		border-top: 1px solid #e6dfd2;
-	}
-
-	.devotion-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.4rem;
-		flex-wrap: wrap;
-	}
-
-	.devotion-title {
-		font-size: 0.8125rem;
-		font-weight: 600;
-		color: #1f1d1a;
-	}
-
-	.devotion-progress {
-		font-size: 0.65rem;
-		font-weight: 600;
-		padding: 0.1rem 0.4rem;
-		border-radius: 9999px;
-		background-color: #fffdfa;
-		border: 1px solid #d9d1c2;
-		color: #4f4a43;
-	}
-
-	.devotion-title-bn {
-		font-size: 0.78rem;
-		color: #57524b;
-		line-height: 1.45;
-	}
-
-	.devotion-note {
-		margin: 0.15rem 0 0;
-		font-size: 0.74rem;
-		color: #5f5952;
-		line-height: 1.45;
-	}
-
-	.devotion-note-bn {
 		line-height: 1.5;
 	}
 
-	.section-head-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-	}
-
-	.lectio-link {
-		font-size: 0.7rem;
-		font-weight: 500;
-		color: #235344;
-		text-decoration: none;
-	}
-
-	.lectio-link:hover {
-		text-decoration: underline;
-	}
-
-	.drawer-body {
-		flex: 1;
-		overflow-y: auto;
-		padding: 1.15rem clamp(1.1rem, 3vw, 1.5rem);
-		display: flex;
-		flex-direction: column;
-		gap: 1.25rem;
-	}
-
-	.drawer-section {
-		display: flex;
-		flex-direction: column;
-		gap: 0.4rem;
-	}
-
-	.section-label {
-		margin: 0;
-		font-size: 0.6875rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-		color: #7c756c;
-	}
-
-	.summary-en {
-		margin: 0;
-		font-size: 0.875rem;
-		color: #2c2925;
+	.drawer-summary {
+		margin: 0.45rem 0 0;
+		font-size: 0.8125rem;
+		color: #57524b;
 		line-height: 1.45;
 	}
 
-	.summary-bn {
-		margin: 0;
-		font-size: 0.8125rem;
-		color: #5f5952;
-		line-height: 1.6;
+	.hero-meta-bar {
+		margin-top: 0.6rem;
+		padding-top: 0.5rem;
+		border-top: 1px solid #e7e1d5;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
 	}
 
-	.displaced-box {
-		margin-top: 0.35rem;
-		padding: 0.5rem 0.65rem;
-		background-color: #f7f5f0;
-		border: 1px solid #e5e0d5;
-		border-radius: 6px;
+	.hero-meta-text {
 		font-size: 0.75rem;
 		color: #5f5952;
+		line-height: 1.4;
 	}
 
-	.displaced-label {
+	.details-toggle {
+		flex-shrink: 0;
+		border: none;
+		background: none;
+		padding: 0;
+		font-size: 0.73rem;
 		font-weight: 600;
-		display: block;
-		margin-bottom: 0.2rem;
+		color: #235344;
+		cursor: pointer;
+		white-space: nowrap;
 	}
 
+	.details-toggle:hover {
+		text-decoration: underline;
+	}
+
+	.details-panel {
+		margin-top: 0.6rem;
+		padding: 0.65rem 0.75rem;
+		background-color: #fffdfa;
+		border: 1px solid #e5e0d5;
+		border-radius: 6px;
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+	}
+
+	.details-summary-bn {
+		margin: 0;
+		font-size: 0.78rem;
+		color: #57524b;
+		line-height: 1.5;
+	}
+
+	.facts-list {
+		margin: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	.fact-row {
+		display: grid;
+		grid-template-columns: 120px 1fr;
+		gap: 0.5rem;
+		font-size: 0.74rem;
+		line-height: 1.4;
+	}
+
+	.fact-row dt {
+		color: #7c756c;
+		font-weight: 500;
+	}
+
+	.fact-row dd {
+		margin: 0;
+		color: #2c2925;
+	}
+
+	.fact-note {
+		display: block;
+		font-size: 0.7rem;
+		color: #6b655e;
+	}
+
+	.displaced-line {
+		padding-top: 0.35rem;
+		border-top: 1px solid #ede9e0;
+		font-size: 0.73rem;
+		color: #5f5952;
+	}
+
+	/* Primary Tabs */
+	.primary-tabs {
+		display: flex;
+		gap: 1.25rem;
+		padding: 0 clamp(1.1rem, 3vw, 1.4rem);
+		background-color: #f8f5ef;
+		border-bottom: 1px solid #e5e0d5;
+	}
+
+	.primary-tab {
+		position: relative;
+		border: none;
+		background: none;
+		padding: 0.6rem 0.1rem;
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: #6b655e;
+		cursor: pointer;
+		border-bottom: 2px solid transparent;
+		margin-bottom: -1px;
+	}
+
+	.primary-tab:hover {
+		color: #1f1d1a;
+	}
+
+	.primary-tab.active {
+		color: #1f1d1a;
+		border-bottom-color: var(--vestment-accent);
+	}
+
+	/* Body */
+	.drawer-body {
+		flex: 1;
+		overflow-y: auto;
+		padding: 1rem clamp(1.1rem, 3vw, 1.4rem);
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+	}
+
+	/* Readings */
 	.readings-list {
 		display: flex;
 		flex-direction: column;
 		border: 1px solid #e5e0d5;
-		border-radius: 6px;
+		border-radius: 8px;
 		overflow: hidden;
 	}
 
@@ -732,8 +727,8 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.5rem;
-		padding: 0.5rem 0.7rem;
+		gap: 0.75rem;
+		padding: 0.65rem 0.85rem;
 		background-color: #fffdfa;
 		border-bottom: 1px solid #ede9e0;
 	}
@@ -746,64 +741,29 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+		gap: 0.1rem;
 	}
 
 	.reading-type {
-		font-size: 0.6875rem;
+		font-size: 0.72rem;
 		color: #7c756c;
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 0.35rem;
 	}
 
-	.testament-chip {
-		display: inline-flex;
-		align-items: center;
-		font-size: 0.625rem;
+	.testament-label {
 		font-weight: 600;
-		line-height: 1;
-		padding: 0.15rem 0.4rem;
-		border-radius: 9999px;
-		border: 1px solid transparent;
-		letter-spacing: 0.01em;
-		white-space: nowrap;
-	}
-
-	.testament-ot {
-		background-color: #f5efe2;
-		border-color: #e0d1b3;
-		color: #6e5220;
-	}
-
-	.testament-nt {
-		background-color: #eaf2ef;
-		border-color: #c5d8d0;
-		color: #235344;
+		color: #5f5952;
 	}
 
 	.reading-ref {
-		font-size: 0.875rem;
+		font-size: 0.9rem;
 		font-weight: 600;
 		color: #1f1d1a;
 	}
 
-	.section-label-bn {
-		font-weight: 500;
-		text-transform: none;
-		letter-spacing: 0;
-	}
-
-	.reading-type-bn {
-		font-weight: 500;
-		text-transform: none;
-		letter-spacing: 0;
-	}
-
 	.reading-ref-bn {
-		font-size: 0.84rem;
-		line-height: 1.45;
+		font-size: 0.82rem;
 		color: #57524b;
+		line-height: 1.4;
 	}
 
 	.reading-actions {
@@ -813,101 +773,204 @@
 		flex-shrink: 0;
 	}
 
-	.mini-btn {
-		font-size: 0.7rem;
+	.action-btn {
+		font-size: 0.72rem;
 		font-weight: 500;
-		padding: 0.2rem 0.45rem;
-		border-radius: 4px;
+		padding: 0.25rem 0.5rem;
+		border-radius: 5px;
 		border: 1px solid #ded8cc;
 		background-color: #f7f5f0;
 		color: #3d3933;
 		cursor: pointer;
 		text-decoration: none;
+		white-space: nowrap;
 	}
 
-	.mini-btn:hover {
+	.action-btn:hover {
 		background-color: #ece7dc;
 	}
 
-	.no-readings {
+	.empty-text {
 		margin: 0;
 		font-size: 0.8125rem;
 		color: #6b655e;
 	}
 
-	.prayers-list {
+	/* Prayers */
+	.slot-tabs {
+		display: flex;
+		gap: 0.9rem;
+		border-bottom: 1px solid #ede9e0;
+		overflow-x: auto;
+	}
+
+	.slot-tab {
+		border: none;
+		background: none;
+		padding: 0.3rem 0.05rem 0.45rem;
+		font-size: 0.78rem;
+		font-weight: 500;
+		color: #6b655e;
+		cursor: pointer;
+		border-bottom: 2px solid transparent;
+		margin-bottom: -1px;
+		white-space: nowrap;
+	}
+
+	.slot-tab:hover {
+		color: #1f1d1a;
+	}
+
+	.slot-tab.active {
+		font-weight: 650;
+		color: #1f1d1a;
+		border-bottom-color: #1f1d1a;
+	}
+
+	.devotions-note {
+		padding: 0.6rem 0.75rem;
+		background-color: #f8f5ef;
+		border-left: 3px solid var(--vestment-accent);
+		border-radius: 4px;
 		display: flex;
 		flex-direction: column;
+		gap: 0.45rem;
+	}
+
+	.devotion-line {
+		display: flex;
+		flex-direction: column;
+		gap: 0.08rem;
+	}
+
+	.devotion-title {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: #1f1d1a;
+		display: flex;
+		align-items: center;
 		gap: 0.4rem;
+		flex-wrap: wrap;
 	}
 
-	.prayer-item {
+	.devotion-progress {
+		font-size: 0.68rem;
+		font-weight: 600;
+		color: #57524b;
+	}
+
+	.devotion-bn {
+		font-size: 0.76rem;
+		color: #57524b;
+	}
+
+	.devotion-desc {
+		font-size: 0.74rem;
+		color: #6b655e;
+		line-height: 1.4;
+	}
+
+	.special-prayers {
+		margin-top: 0.25rem;
+		padding-top: 0.35rem;
+		border-top: 1px solid #e6dfd2;
 		display: flex;
 		flex-direction: column;
-		gap: 0.35rem;
+		gap: 0.3rem;
 	}
 
-	.prayer-toggle {
-		width: 100%;
+	.special-prayer-btn {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		padding: 0.55rem 0.75rem;
-		background-color: #f7f5f0;
-		border: 1px solid #e5e0d5;
-		border-radius: 6px;
-		font-size: 0.8125rem;
-		color: #1f1d1a;
+		width: 100%;
+		padding: 0.25rem 0;
+		border: none;
+		background: none;
+		font-size: 0.78rem;
+		color: #2c2925;
 		cursor: pointer;
 		text-align: left;
 	}
 
-	.prayer-toggle-left {
-		display: flex;
-		align-items: baseline;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-		min-width: 0;
+	.special-prayer-btn:hover {
+		color: #1f1d1a;
 	}
 
-	.prayer-toggle-right {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		flex-shrink: 0;
-	}
-
-	.prayer-tag {
-		font-size: 0.625rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.03em;
-		padding: 0.1rem 0.35rem;
-		border-radius: 4px;
-		background-color: #fffdfa;
-		border: 1px solid #ded8cc;
-		color: #6b655e;
-	}
-
-	.prayer-toggle-bn {
-		color: #5f5952;
-		font-size: 0.75rem;
-	}
-
-	.prayer-content {
-		padding: 0.75rem;
+	.special-prayer-content {
 		border: 1px solid #e5e0d5;
 		border-radius: 6px;
 		background-color: #fffdfa;
+	}
+
+	.prayers-list {
+		display: flex;
+		flex-direction: column;
+		border: 1px solid #e5e0d5;
+		border-radius: 8px;
+		overflow: hidden;
+	}
+
+	.prayer-item + .prayer-item {
+		border-top: 1px solid #ede9e0;
+	}
+
+	.prayer-row {
+		width: 100%;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.65rem 0.85rem;
+		background-color: #fffdfa;
+		border: none;
+		cursor: pointer;
+		text-align: left;
+	}
+
+	.prayer-row:hover {
+		background-color: #faf8f3;
+	}
+
+	.prayer-text {
+		display: flex;
+		flex-direction: column;
+		gap: 0.1rem;
+		min-width: 0;
+	}
+
+	.prayer-en {
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: #1f1d1a;
+		line-height: 1.3;
+	}
+
+	.prayer-bn {
+		font-size: 0.78rem;
+		color: #6b655e;
+		line-height: 1.4;
+	}
+
+	.chevron {
+		font-size: 0.8rem;
+		color: #7c756c;
+		flex-shrink: 0;
+	}
+
+	.prayer-content {
+		padding: 0.75rem 0.9rem;
+		border-top: 1px solid #ede9e0;
+		background-color: #faf8f3;
 		font-size: 0.8125rem;
-		line-height: 1.6;
+		line-height: 1.65;
 		color: #2c2925;
 	}
 
 	.prayer-content :global(h3) {
-		margin: 0.5rem 0 0.25rem;
-		font-size: 0.75rem;
+		margin: 0.6rem 0 0.25rem;
+		font-size: 0.72rem;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		color: #7c756c;
@@ -921,32 +984,58 @@
 		margin: 0.35rem 0;
 	}
 
-	.ext-head-row {
+	.quiet-cta {
+		align-self: flex-start;
+		font-size: 0.78rem;
+		font-weight: 600;
+		color: #235344;
+		text-decoration: none;
+	}
+
+	.quiet-cta:hover {
+		text-decoration: underline;
+	}
+
+	/* Quiet Footer */
+	.drawer-footer {
+		padding: 0.7rem clamp(1.1rem, 3vw, 1.4rem);
+		border-top: 1px solid #e5e0d5;
+		background-color: #f8f5ef;
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	.footer-head {
 		display: flex;
 		align-items: center;
 		gap: 0.4rem;
 	}
 
-	.ext-links-row {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.35rem;
+	.footer-label {
+		font-size: 0.6875rem;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: #6b655e;
 	}
 
-	.ext-link-pill {
-		font-size: 0.72rem;
+	.footer-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+	}
+
+	.footer-link {
+		font-size: 0.74rem;
 		font-weight: 500;
-		padding: 0.24rem 0.55rem;
-		border-radius: 9999px;
-		border: 1px solid #ded8cc;
-		background-color: #f7f5f0;
-		color: #3d3933;
+		color: #4f4a43;
 		text-decoration: none;
 		white-space: nowrap;
 	}
 
-	.ext-link-pill:hover {
-		background-color: #ece7dc;
+	.footer-link:hover {
 		color: #1f1d1a;
+		text-decoration: underline;
 	}
 </style>

@@ -23,10 +23,10 @@ describe('Liturgical Content & Data — Phase 2A', () => {
 		}
 	});
 
-	it('loads all 21 bilingual prayer Markdown files with valid slots and CBCB Bengali terminology', () => {
+	it('loads all 30 bilingual prayer Markdown files with valid slots and CBCB Bengali terminology', () => {
 		const validSlots = new Set(['morning', 'midday', 'evening', 'night', 'anytime']);
 		const slugs = Object.keys(PRAYERS);
-		expect(slugs.length).toBe(21);
+		expect(slugs.length).toBe(30);
 		for (const slug of slugs) {
 			const prayer = getPrayer(slug)!;
 			expect(prayer.title_en.length).toBeGreaterThan(0);
@@ -42,21 +42,19 @@ describe('Liturgical Content & Data — Phase 2A', () => {
 		}
 	});
 
-	it('resolves prayer_slugs referenced by devotions.ts and engine devotions (excluding Phase 4C pending)', () => {
-		const pendingPhase4C = new Set(['o-antiphons', 'stations-of-the-cross']);
+	it('resolves all prayer_slugs referenced by devotions.ts and engine devotions', () => {
 		const slugs = new Set<string>();
 		for (const entry of Object.values(O_ANTIPHONS)) {
 			if (entry.prayer_slug) slugs.add(entry.prayer_slug);
 		}
-		// Spot-check engine devotion slugs from Novenas
-		for (const iso of ['2026-04-03', '2026-05-15']) {
+		// Spot-check engine devotion slugs from Novenas, O Antiphons, Lenten Friday
+		for (const iso of ['2026-04-03', '2026-05-15', '2026-12-17', '2026-02-20']) {
 			const day = getLiturgicalDay(iso);
 			for (const dev of day.devotions) {
 				if (dev.prayer_slug) slugs.add(dev.prayer_slug);
 			}
 		}
 		for (const slug of slugs) {
-			if (pendingPhase4C.has(slug)) continue;
 			expect(getPrayer(slug), `Missing devotion prayer "${slug}"`).toBeDefined();
 		}
 	});

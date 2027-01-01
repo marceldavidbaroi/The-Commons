@@ -266,8 +266,8 @@ Extend `FixedEvent` (optional):
 ### Phase 4 — Deepening Reference & Devotional Guides (Optional)
 *Belongs primarily in `/faith/bible-history` (`Library → Basics`) so the daily flow stays clean.*
 
-- [ ] **4A.** `content/guides/lectio-divina.md` — 4-step guide (EN/BN) linked from `DayDetailDrawer` readings.
-- [ ] **4B.** `content/guides/sacraments-and-precepts.md` — 7 Sacraments, 5 Precepts of the Church, Eucharistic Fast.
-- [ ] **4C.** `content/prayers/stations-of-the-cross.md` (14 stations short EN/BN meditation), `o-antiphons.md` (Dec 17–23), `te-deum.md`, Gospel Canticles (`benedictus`, `magnificat`, `nunc-dimittis`).
-- [ ] **4D.** Litanies (`litany-of-saints.md`, `litany-of-loreto.md`, `litany-of-sacred-heart.md`).
-- [ ] **4E.** Seasonal/Historical extras: Jesse Tree guide, Ember & Rogation Days, Saints' Commons & Patronages, Church World Days list.
+- [x] **4A.** `content/guides/lectio-divina.md` — 4-step guide (EN/BN) linked from `DayDetailDrawer` readings.
+- [x] **4B.** `content/guides/sacraments-and-precepts.md` — 7 Sacraments, 5 Precepts of the Church, Eucharistic Fast.
+- [x] **4C.** `content/prayers/stations-of-the-cross.md` (14 stations short EN/BN meditation), `o-antiphons.md` (Dec 17–23), `te-deum.md`, Gospel Canticles (`benedictus`, `magnificat`, `nunc-dimittis`).
+- [x] **4D.** Litanies (`litany-of-saints.md`, `litany-of-loreto.md`, `litany-of-sacred-heart.md`).
+- [x] **4E.** Seasonal/Historical extras: Jesse Tree guide, Ember & Rogation Days, Saints' Commons & Patronages, Church World Days list.
