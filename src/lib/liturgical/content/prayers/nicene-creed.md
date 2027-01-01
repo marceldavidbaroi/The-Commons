@@ -6,6 +6,9 @@ category: core
 slot: anytime
 summary_en: The profession of faith recited at Mass on Sundays and Solemnities.
 summary_bn: রবিবার ও মহাপর্বের খ্রিস্টযাগে পঠিত খ্রিস্টীয় বিশ্বাসের স্বীকারোক্তি।
+source_en: Roman Missal (2011) / Compendium of the CCC
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

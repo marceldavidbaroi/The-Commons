@@ -81,7 +81,7 @@ export function getLiturgicalExternalLinks(iso: string): LiturgicalExternalLink[
 
 export function renderLiturgicalMarkdown(md: string, options?: { stripLeadingH1?: boolean }): string {
 	const source = options?.stripLeadingH1 ? md.replace(/^\s*#\s+[^\r\n]+(?:\r?\n)+/, '') : md;
-	return marked.parse(source, { async: false }) as string;
+	return marked.parse(source, { async: false, breaks: true }) as string;
 }
 
 const BIBLE_BOOK_BN: Record<string, string> = {

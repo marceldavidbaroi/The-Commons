@@ -449,6 +449,21 @@
 				{@html renderLiturgicalMarkdown(selectedEntry.body, {
 					stripLeadingH1: true,
 				})}
+				{#if selectedEntry.prayerDoc?.source_en || selectedEntry.prayerDoc?.source_bn}
+					<footer class="prayer-source">
+						{#if selectedEntry.prayerDoc.source_en}
+							<span>Source: {selectedEntry.prayerDoc.source_en}</span>
+						{/if}
+						{#if selectedEntry.prayerDoc.source_bn}
+							<span lang="bn">
+								সূত্র: {selectedEntry.prayerDoc.source_bn}
+								{#if selectedEntry.prayerDoc.status_bn === "draft"}
+									<span class="source-status">(draft)</span>
+								{/if}
+							</span>
+						{/if}
+					</footer>
+				{/if}
 			</div>
 		{:else}
 			<div class="reader-empty">No entries in this category yet.</div>
@@ -829,6 +844,21 @@
 		text-align: center;
 		font-size: 0.88rem;
 		color: var(--text-muted, #6b655c);
+	}
+
+	.prayer-source {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.9rem;
+		margin-top: 1.1rem;
+		padding-top: 0.65rem;
+		border-top: 1px solid var(--border-subtle, #ece7dc);
+		font-size: 0.74rem;
+		color: var(--text-muted, #6b655c);
+	}
+
+	.source-status {
+		font-style: italic;
 	}
 
 	@media (max-width: 900px) {

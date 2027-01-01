@@ -5,6 +5,9 @@ title_bn: প্রভুর প্রার্থনা (স্বর্গস�
 category: core
 summary_en: The foundational Christian prayer taught by Jesus to His disciples.
 summary_bn: প্রভু যিশু তাঁর শিষ্যদের যে প্রার্থনা শিখিয়েছিলেন।
+source_en: Compendium of the CCC (Common Prayers)
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

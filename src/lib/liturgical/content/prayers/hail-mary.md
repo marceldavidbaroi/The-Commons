@@ -5,6 +5,9 @@ title_bn: প্রণাম মারিয়া
 category: marian
 summary_en: Traditional Marian prayer uniting the Annunciation and Visitation greetings.
 summary_bn: মঙ্গলবাণী ও এলিজাবেথের সম্ভাষণ নিয়ে রচিত মা মারিয়ার প্রার্থনা।
+source_en: Compendium of the CCC (Common Prayers)
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

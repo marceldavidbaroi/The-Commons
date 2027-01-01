@@ -6,6 +6,9 @@ category: core
 slot: anytime
 summary_en: The ancient baptismal profession of Christian faith, recited at the start of the Rosary.
 summary_bn: খ্রিস্টীয় বিশ্বাসের প্রাচীন স্বীকারোক্তি, যা জপমালার শুরুতে বলা হয়।
+source_en: Roman Missal (2011) / Compendium of the CCC
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { browser } from '$app/environment';
+	import { goto } from '$app/navigation';
 	import { SEASONS, VESTMENT_COLOR_HEX } from '$lib/liturgical/data/seasons';
 	import { getPrayer, getTermGuide, type PrayerDoc } from '$lib/liturgical/content';
 	import {
@@ -21,8 +23,9 @@
 
 	let { day, onClose }: Props = $props();
 
-	type PrimaryTab = 'readings' | 'prayers';
+	type PrimaryTab = 'details' | 'readings' | 'prayers';
 	type PrayerSlotTab = 'morning' | 'midday' | 'evening' | 'night';
+	type PrayerLang = 'en' | 'bn';
 
 	function getDefaultPrayerSlot(): PrayerSlotTab {
 		const hour = new Date().getHours();
@@ -32,11 +35,76 @@
 		return 'night';
 	}
 
-	let primaryTab = $state<PrimaryTab>('readings');
-	let prayerTab = $state<PrayerSlotTab>(getDefaultPrayerSlot());
-	let detailsOpen = $state(false);
+	const PRIMARY_TABS: readonly PrimaryTab[] = ['details', 'readings', 'prayers'];
+	const PRAYER_SLOT_TABS: readonly PrayerSlotTab[] = ['morning', 'midday', 'evening', 'night'];
+	const PRAYER_LANGS: readonly PrayerLang[] = ['bn', 'en'];
+
+	function readInitialParams(): {
+		tab: PrimaryTab;
+		slot: PrayerSlotTab;
+		lang: PrayerLang;
+	} {
+		if (!browser) {
+			return { tab: 'details', slot: getDefaultPrayerSlot(), lang: 'bn' };
+		}
+		const params = new URLSearchParams(window.location.search);
+		const rawTab = params.get('drawerTab');
+		const rawSlot = params.get('prayerSlot');
+		const rawLang = params.get('prayerLang');
+		return {
+			tab: PRIMARY_TABS.includes(rawTab as PrimaryTab) ? (rawTab as PrimaryTab) : 'details',
+			slot: PRAYER_SLOT_TABS.includes(rawSlot as PrayerSlotTab)
+				? (rawSlot as PrayerSlotTab)
+				: getDefaultPrayerSlot(),
+			lang: PRAYER_LANGS.includes(rawLang as PrayerLang) ? (rawLang as PrayerLang) : 'bn'
+		};
+	}
+
+	const initialUrlState = readInitialParams();
+
+	let primaryTab = $state<PrimaryTab>(initialUrlState.tab);
+	let prayerTab = $state<PrayerSlotTab>(initialUrlState.slot);
+	let prayerLang = $state<PrayerLang>(initialUrlState.lang);
 	let openPrayerSlug = $state<string | null>(null);
 	let copiedKey = $state<string | null>(null);
+
+	$effect(() => {
+		if (!browser || !day) return;
+		const url = new URL(window.location.href);
+		const next = new URLSearchParams(url.search);
+		next.set('drawerTab', primaryTab);
+		next.set('prayerLang', prayerLang);
+		if (primaryTab === 'prayers') {
+			next.set('prayerSlot', prayerTab);
+		} else {
+			next.delete('prayerSlot');
+		}
+		const nextSearch = `?${next.toString()}`;
+		if (url.search !== nextSearch) {
+			void goto(`${url.pathname}${nextSearch}`, {
+				replaceState: true,
+				noScroll: true,
+				keepFocus: true
+			});
+		}
+	});
+
+	function splitPrayerBody(md: string): { en: string; bn: string } {
+		const enMatch = md.match(/###\s+English\s*\r?\n([\s\S]*?)(?=\r?\n###\s+|$)/i);
+		const bnMatch = md.match(/###\s+বাংলা[^\r\n]*\r?\n([\s\S]*?)(?=\r?\n###\s+|$)/i);
+		return {
+			en: enMatch ? enMatch[1].trim() : '',
+			bn: bnMatch ? bnMatch[1].trim() : ''
+		};
+	}
+
+	function getPrayerHtml(md: string, lang: PrayerLang): string {
+		const parts = splitPrayerBody(md);
+		if (parts.en && parts.bn) {
+			return renderLiturgicalMarkdown(lang === 'en' ? parts.en : parts.bn);
+		}
+		return renderLiturgicalMarkdown(md);
+	}
 
 	const PSALTER_ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
 	const PRAYER_TABS: Array<{ id: PrayerSlotTab; label: string }> = [
@@ -231,64 +299,28 @@
 					{seasonMeta.name_en} &middot; Year {day.sundayCycle} &middot; Cycle {day.weekdayCycle}
 				</span>
 			</div>
-			<button type="button" class="drawer-close" onclick={onClose} aria-label="Close drawer">
-				&times;
-			</button>
-		</header>
-
-		<!-- Calm Hero -->
-		<div class="drawer-hero">
-			<div class="drawer-title-row">
-				<h2 class="drawer-title">{day.celebration.title_en}</h2>
+			<div class="drawer-header-actions">
 				<span class="drawer-rank" style="border-color: {accentHex}; color: {accentHex};">
 					{rankInfo.label}
 				</span>
-			</div>
-			<p class="drawer-title-bn" lang="bn">{day.celebration.title_bn}</p>
-			<p class="drawer-summary">{day.celebration.one_liner_en ?? seasonMeta.theme_en}</p>
-
-			<div class="hero-meta-bar">
-				<span class="hero-meta-text">{heroMetaLine}</span>
-				<button
-					type="button"
-					class="details-toggle"
-					aria-expanded={detailsOpen}
-					onclick={() => (detailsOpen = !detailsOpen)}
-				>
-					Details {detailsOpen ? '▴' : '▾'}
+				<button type="button" class="drawer-close" onclick={onClose} aria-label="Close drawer">
+					&times;
 				</button>
 			</div>
+		</header>
 
-			{#if detailsOpen}
-				<div class="details-panel">
-					<p class="details-summary-bn" lang="bn">
-						{day.celebration.one_liner_bn ?? seasonMeta.theme_bn}
-					</p>
-					<dl class="facts-list">
-						{#each detailFacts as fact (fact.label)}
-							<div class="fact-row">
-								<dt>{fact.label}</dt>
-								<dd>
-									{fact.value}
-									{#if fact.note}
-										<span class="fact-note">{fact.note}</span>
-									{/if}
-								</dd>
-							</div>
-						{/each}
-					</dl>
-					{#if day.displaced.length > 0}
-						<div class="displaced-line">
-							<strong>Also commemorated:</strong>
-							{day.displaced.map((d) => d.title_en).join(', ')}
-						</div>
-					{/if}
-				</div>
-			{/if}
-		</div>
-
-		<!-- Primary Tabs: Readings | Prayers -->
+		<!-- Primary Tabs: Details | Readings | Prayers -->
 		<nav class="primary-tabs" role="tablist" aria-label="Day content">
+			<button
+				type="button"
+				role="tab"
+				class="primary-tab"
+				class:active={primaryTab === 'details'}
+				aria-selected={primaryTab === 'details'}
+				onclick={() => (primaryTab = 'details')}
+			>
+				Details
+			</button>
 			<button
 				type="button"
 				role="tab"
@@ -313,7 +345,46 @@
 
 		<!-- Scrollable Content -->
 		<div class="drawer-body">
-			{#if primaryTab === 'readings'}
+			{#if primaryTab === 'details'}
+				<section class="details-section">
+					<div class="details-heading">
+						<h2 class="drawer-title">{day.celebration.title_en}</h2>
+						<p class="drawer-title-bn" lang="bn">{day.celebration.title_bn}</p>
+					</div>
+
+					<div class="details-summary-block">
+						<p class="drawer-summary">{day.celebration.one_liner_en ?? seasonMeta.theme_en}</p>
+						<p class="details-summary-bn" lang="bn">
+							{day.celebration.one_liner_bn ?? seasonMeta.theme_bn}
+						</p>
+					</div>
+
+					<div class="hero-meta-bar">
+						<span class="hero-meta-text">{heroMetaLine}</span>
+					</div>
+
+					<dl class="facts-list">
+						{#each detailFacts as fact (fact.label)}
+							<div class="fact-row">
+								<dt>{fact.label}</dt>
+								<dd>
+									{fact.value}
+									{#if fact.note}
+										<span class="fact-note">{fact.note}</span>
+									{/if}
+								</dd>
+							</div>
+						{/each}
+					</dl>
+
+					{#if day.displaced.length > 0}
+						<div class="displaced-line">
+							<strong>Also commemorated:</strong>
+							{day.displaced.map((d) => d.title_en).join(', ')}
+						</div>
+					{/if}
+				</section>
+			{:else if primaryTab === 'readings'}
 				{#if readingRows.length > 0}
 					<div class="readings-list">
 						{#each readingRows as row (row.key)}
@@ -390,8 +461,22 @@
 										<span class="chevron">{spOpen ? '▾' : '▸'}</span>
 									</button>
 									{#if spOpen}
-										<div class="prayer-content special-prayer-content">
-											{@html renderLiturgicalMarkdown(sp.body)}
+										<div class="prayer-content special-prayer-content" lang={prayerLang}>
+											{@html getPrayerHtml(sp.body, prayerLang)}
+											{#if prayerLang === 'en' && sp.source_en}
+												<p class="prayer-source">Source: {sp.source_en}</p>
+											{:else if prayerLang === 'bn' && sp.source_bn}
+												<p class="prayer-source" lang="bn">সূত্র: {sp.source_bn}</p>
+											{:else if sp.source_en || sp.source_bn}
+												<p class="prayer-source">
+													{#if sp.source_en}
+														<span>Source: {sp.source_en}</span>
+													{/if}
+													{#if sp.source_bn}
+														<span lang="bn">সূত্র: {sp.source_bn}</span>
+													{/if}
+												</p>
+											{/if}
 										</div>
 									{/if}
 								{/each}
@@ -400,23 +485,47 @@
 					</div>
 				{/if}
 
-				<!-- Prayer slot underline tabs -->
-				<div class="slot-tabs" role="tablist" aria-label="Prayer time of day">
-					{#each PRAYER_TABS as tab (tab.id)}
+				<!-- Prayer slot underline tabs + language toggle -->
+				<div class="prayer-toolbar">
+					<div class="slot-tabs" role="tablist" aria-label="Prayer time of day">
+						{#each PRAYER_TABS as tab (tab.id)}
+							<button
+								type="button"
+								role="tab"
+								class="slot-tab"
+								class:active={prayerTab === tab.id}
+								aria-selected={prayerTab === tab.id}
+								onclick={() => {
+									prayerTab = tab.id;
+									openPrayerSlug = null;
+								}}
+							>
+								{tab.label}
+							</button>
+						{/each}
+					</div>
+
+					<div class="lang-toggle" role="group" aria-label="Prayer language">
 						<button
 							type="button"
-							role="tab"
-							class="slot-tab"
-							class:active={prayerTab === tab.id}
-							aria-selected={prayerTab === tab.id}
-							onclick={() => {
-								prayerTab = tab.id;
-								openPrayerSlug = null;
-							}}
+							class="lang-btn"
+							class:active={prayerLang === 'bn'}
+							aria-pressed={prayerLang === 'bn'}
+							lang="bn"
+							onclick={() => (prayerLang = 'bn')}
 						>
-							{tab.label}
+							বাংলা
 						</button>
-					{/each}
+						<button
+							type="button"
+							class="lang-btn"
+							class:active={prayerLang === 'en'}
+							aria-pressed={prayerLang === 'en'}
+							onclick={() => (prayerLang = 'en')}
+						>
+							English
+						</button>
+					</div>
 				</div>
 
 				<!-- Clean two-line prayer rows -->
@@ -438,8 +547,22 @@
 							</button>
 
 							{#if isOpen}
-								<div class="prayer-content">
-									{@html renderLiturgicalMarkdown(doc.body)}
+								<div class="prayer-content" lang={prayerLang}>
+									{@html getPrayerHtml(doc.body, prayerLang)}
+									{#if prayerLang === 'en' && doc.source_en}
+										<p class="prayer-source">Source: {doc.source_en}</p>
+									{:else if prayerLang === 'bn' && doc.source_bn}
+										<p class="prayer-source" lang="bn">সূত্র: {doc.source_bn}</p>
+									{:else if doc.source_en || doc.source_bn}
+										<p class="prayer-source">
+											{#if doc.source_en}
+												<span>Source: {doc.source_en}</span>
+											{/if}
+											{#if doc.source_bn}
+												<span lang="bn">সূত্র: {doc.source_bn}</span>
+											{/if}
+										</p>
+									{/if}
 								</div>
 							{/if}
 						</div>
@@ -487,7 +610,7 @@
 		top: 0;
 		right: 0;
 		bottom: 0;
-		width: min(100vw, 560px);
+		width: min(100vw, 720px);
 		background-color: #fffdfa;
 		border-left: 4px solid var(--vestment-accent);
 		z-index: 61;
@@ -522,6 +645,13 @@
 		color: #6b655e;
 	}
 
+	.drawer-header-actions {
+		display: flex;
+		align-items: center;
+		gap: 0.55rem;
+		flex-shrink: 0;
+	}
+
 	.drawer-close {
 		width: 28px;
 		height: 28px;
@@ -538,22 +668,22 @@
 		background-color: #f5f2eb;
 	}
 
-	/* Hero */
-	.drawer-hero {
-		padding: 0.95rem clamp(1.1rem, 3vw, 1.4rem) 0.85rem;
-		background-color: #f8f5ef;
+	/* Details Tab */
+	.details-section {
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
 	}
 
-	.drawer-title-row {
+	.details-heading {
 		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 0.5rem;
+		flex-direction: column;
+		gap: 0.2rem;
 	}
 
 	.drawer-title {
 		margin: 0;
-		font-size: 1.05rem;
+		font-size: 1.2rem;
 		font-weight: 650;
 		color: #1f1d1a;
 		line-height: 1.3;
@@ -572,105 +702,96 @@
 	}
 
 	.drawer-title-bn {
-		margin: 0.15rem 0 0;
-		font-size: 0.875rem;
+		margin: 0;
+		font-size: 0.95rem;
 		color: #4f4a43;
 		line-height: 1.5;
 	}
 
-	.drawer-summary {
-		margin: 0.45rem 0 0;
-		font-size: 0.8125rem;
-		color: #57524b;
-		line-height: 1.45;
-	}
-
-	.hero-meta-bar {
-		margin-top: 0.6rem;
-		padding-top: 0.5rem;
-		border-top: 1px solid #e7e1d5;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-
-	.hero-meta-text {
-		font-size: 0.75rem;
-		color: #5f5952;
-		line-height: 1.4;
-	}
-
-	.details-toggle {
-		flex-shrink: 0;
-		border: none;
-		background: none;
-		padding: 0;
-		font-size: 0.73rem;
-		font-weight: 600;
-		color: #235344;
-		cursor: pointer;
-		white-space: nowrap;
-	}
-
-	.details-toggle:hover {
-		text-decoration: underline;
-	}
-
-	.details-panel {
-		margin-top: 0.6rem;
-		padding: 0.65rem 0.75rem;
-		background-color: #fffdfa;
-		border: 1px solid #e5e0d5;
-		border-radius: 6px;
+	.details-summary-block {
 		display: flex;
 		flex-direction: column;
-		gap: 0.5rem;
+		gap: 0.3rem;
+		padding-bottom: 0.85rem;
+		border-bottom: 1px solid #ede9e0;
+	}
+
+	.drawer-summary {
+		margin: 0;
+		font-size: 0.875rem;
+		color: #3d3933;
+		line-height: 1.5;
 	}
 
 	.details-summary-bn {
 		margin: 0;
-		font-size: 0.78rem;
-		color: #57524b;
-		line-height: 1.5;
+		font-size: 0.82rem;
+		color: #5f5952;
+		line-height: 1.55;
+	}
+
+	.hero-meta-bar {
+		padding: 0.55rem 0.8rem;
+		background-color: #f8f5ef;
+		border-left: 3px solid var(--vestment-accent);
+		border-radius: 4px;
+	}
+
+	.hero-meta-text {
+		font-size: 0.8rem;
+		color: #4f4a43;
+		line-height: 1.45;
 	}
 
 	.facts-list {
 		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 0.3rem;
+		border: 1px solid #e5e0d5;
+		border-radius: 8px;
+		overflow: hidden;
+		background-color: #fffdfa;
 	}
 
 	.fact-row {
 		display: grid;
-		grid-template-columns: 120px 1fr;
-		gap: 0.5rem;
-		font-size: 0.74rem;
-		line-height: 1.4;
+		grid-template-columns: 160px 1fr;
+		gap: 0.75rem;
+		padding: 0.65rem 0.85rem;
+		font-size: 0.8125rem;
+		line-height: 1.45;
+		border-bottom: 1px solid #ede9e0;
+	}
+
+	.fact-row:last-child {
+		border-bottom: none;
 	}
 
 	.fact-row dt {
-		color: #7c756c;
+		color: #6b655e;
 		font-weight: 500;
 	}
 
 	.fact-row dd {
 		margin: 0;
-		color: #2c2925;
+		color: #1f1d1a;
+		font-weight: 500;
 	}
 
 	.fact-note {
 		display: block;
-		font-size: 0.7rem;
+		margin-top: 0.15rem;
+		font-size: 0.74rem;
+		font-weight: 400;
 		color: #6b655e;
 	}
 
 	.displaced-line {
-		padding-top: 0.35rem;
-		border-top: 1px solid #ede9e0;
-		font-size: 0.73rem;
-		color: #5f5952;
+		padding: 0.65rem 0.85rem;
+		background-color: #f8f5ef;
+		border: 1px solid #e5e0d5;
+		border-radius: 6px;
+		font-size: 0.78rem;
+		color: #4f4a43;
+		line-height: 1.45;
 	}
 
 	/* Primary Tabs */
@@ -797,18 +918,27 @@
 	}
 
 	/* Prayers */
+	.prayer-toolbar {
+		flex-shrink: 0;
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.75rem;
+		border-bottom: 1px solid #ede9e0;
+		padding-bottom: 0;
+	}
+
 	.slot-tabs {
 		display: flex;
-		gap: 0.9rem;
-		border-bottom: 1px solid #ede9e0;
+		gap: 1rem;
 		overflow-x: auto;
 	}
 
 	.slot-tab {
 		border: none;
 		background: none;
-		padding: 0.3rem 0.05rem 0.45rem;
-		font-size: 0.78rem;
+		padding: 0.35rem 0.05rem 0.55rem;
+		font-size: 0.85rem;
 		font-weight: 500;
 		color: #6b655e;
 		cursor: pointer;
@@ -824,7 +954,40 @@
 	.slot-tab.active {
 		font-weight: 650;
 		color: #1f1d1a;
-		border-bottom-color: #1f1d1a;
+		border-bottom-color: var(--vestment-accent);
+	}
+
+	.lang-toggle {
+		flex-shrink: 0;
+		display: inline-flex;
+		padding: 2px;
+		margin-bottom: 0.35rem;
+		background-color: #f3efe7;
+		border: 1px solid #e2dccf;
+		border-radius: 6px;
+	}
+
+	.lang-btn {
+		border: none;
+		background: transparent;
+		padding: 0.22rem 0.65rem;
+		font-size: 0.78rem;
+		font-weight: 500;
+		color: #5f5952;
+		border-radius: 4px;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.lang-btn:hover {
+		color: #1f1d1a;
+	}
+
+	.lang-btn.active {
+		background-color: #fffdfa;
+		color: #1f1d1a;
+		font-weight: 600;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 	}
 
 	.devotions-note {
@@ -905,6 +1068,7 @@
 	}
 
 	.prayers-list {
+		flex-shrink: 0;
 		display: flex;
 		flex-direction: column;
 		border: 1px solid #e5e0d5;
@@ -922,7 +1086,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem;
-		padding: 0.65rem 0.85rem;
+		padding: 0.75rem 1rem;
 		background-color: #fffdfa;
 		border: none;
 		cursor: pointer;
@@ -936,41 +1100,46 @@
 	.prayer-text {
 		display: flex;
 		flex-direction: column;
-		gap: 0.1rem;
+		gap: 0.12rem;
 		min-width: 0;
 	}
 
 	.prayer-en {
-		font-size: 0.875rem;
+		font-size: 0.95rem;
 		font-weight: 600;
 		color: #1f1d1a;
-		line-height: 1.3;
+		line-height: 1.35;
 	}
 
 	.prayer-bn {
-		font-size: 0.78rem;
+		font-size: 0.875rem;
 		color: #6b655e;
-		line-height: 1.4;
+		line-height: 1.45;
 	}
 
 	.chevron {
-		font-size: 0.8rem;
+		font-size: 0.85rem;
 		color: #7c756c;
 		flex-shrink: 0;
 	}
 
 	.prayer-content {
-		padding: 0.75rem 0.9rem;
+		padding: 1rem 1.25rem;
 		border-top: 1px solid #ede9e0;
 		background-color: #faf8f3;
-		font-size: 0.8125rem;
-		line-height: 1.65;
-		color: #2c2925;
+		font-size: 1rem;
+		line-height: 1.75;
+		color: #24211e;
+	}
+
+	.prayer-content[lang='bn'] {
+		font-size: 1.0625rem;
+		line-height: 1.9;
 	}
 
 	.prayer-content :global(h3) {
-		margin: 0.6rem 0 0.25rem;
-		font-size: 0.72rem;
+		margin: 0.75rem 0 0.35rem;
+		font-size: 0.78rem;
 		text-transform: uppercase;
 		letter-spacing: 0.04em;
 		color: #7c756c;
@@ -981,7 +1150,36 @@
 	}
 
 	.prayer-content :global(p) {
-		margin: 0.35rem 0;
+		margin: 1rem 0;
+	}
+
+	.prayer-content :global(p:first-child) {
+		margin-top: 0;
+	}
+
+	.prayer-content :global(p:last-child) {
+		margin-bottom: 0;
+	}
+
+	.prayer-content :global(ol),
+	.prayer-content :global(ul) {
+		margin: 0.65rem 0;
+		padding-left: 1.5rem;
+	}
+
+	.prayer-content :global(li) {
+		margin: 0.55rem 0;
+	}
+
+	.prayer-source {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.75rem;
+		margin: 0.85rem 0 0;
+		padding-top: 0.6rem;
+		border-top: 1px solid #e9e4d9;
+		font-size: 0.78rem;
+		color: #6b655e;
 	}
 
 	.quiet-cta {

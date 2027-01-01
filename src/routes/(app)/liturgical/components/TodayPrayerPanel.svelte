@@ -200,6 +200,16 @@
 					{#if linkedDoc && isOpen}
 						<div class="prayer-body">
 							{@html renderLiturgicalMarkdown(linkedDoc.body)}
+							{#if linkedDoc.source_en || linkedDoc.source_bn}
+								<p class="prayer-source">
+									{#if linkedDoc.source_en}
+										<span>Source: {linkedDoc.source_en}</span>
+									{/if}
+									{#if linkedDoc.source_bn}
+										<span lang="bn">সূত্র: {linkedDoc.source_bn}</span>
+									{/if}
+								</p>
+							{/if}
 							<button
 								type="button"
 								class="library-link"
@@ -245,6 +255,16 @@
 							{#if isOpen}
 								<div class="prayer-body">
 									{@html renderLiturgicalMarkdown(prayer.body)}
+									{#if prayer.source_en || prayer.source_bn}
+										<p class="prayer-source">
+											{#if prayer.source_en}
+												<span>Source: {prayer.source_en}</span>
+											{/if}
+											{#if prayer.source_bn}
+												<span lang="bn">সূত্র: {prayer.source_bn}</span>
+											{/if}
+										</p>
+									{/if}
 									<button
 										type="button"
 										class="library-link"
@@ -688,5 +708,14 @@
 	.ext-pill:hover {
 		background-color: #ece7dc;
 		color: #1f1d1a;
+	}
+
+	.prayer-source {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem 0.75rem;
+		margin: 0.55rem 0 0;
+		font-size: 0.7rem;
+		color: #6b655e;
 	}
 </style>

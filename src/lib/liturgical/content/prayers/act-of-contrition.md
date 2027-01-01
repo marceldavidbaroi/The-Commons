@@ -5,6 +5,9 @@ title_bn: অনুতাপের প্রার্থনা
 category: penance
 summary_en: Traditional prayer of repentance for sins and firm resolution to amend one’s life.
 summary_bn: পাপের জন্য আন্তরিক অনুশোচনা ও জীবন সংশোধনের সংকল্পের প্রার্থনা।
+source_en: Compendium of the CCC / Rite of Penance
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

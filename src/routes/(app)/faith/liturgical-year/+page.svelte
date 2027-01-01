@@ -42,13 +42,16 @@
 	$effect(() => {
 		if (!browser) return;
 		const url = new URL(window.location.href);
-		const next = new URLSearchParams();
+		const next = new URLSearchParams(url.search);
 		next.set('view', activeView);
 		if (activeView === 'calendar') {
 			next.set('year', String(viewYear));
 			next.set('month', String(viewMonth));
+			next.delete('lyear');
 		} else {
 			next.set('lyear', String(liturgicalYear));
+			next.delete('year');
+			next.delete('month');
 		}
 		const nextSearch = `?${next.toString()}`;
 		if (url.search !== nextSearch) {

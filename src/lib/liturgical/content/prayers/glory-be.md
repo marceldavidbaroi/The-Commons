@@ -5,6 +5,9 @@ title_bn: ত্রিত্বের বন্দনা (পিতার ও �
 category: core
 summary_en: Short Trinitarian hymn of praise concluding Rosary decades and Psalms.
 summary_bn: পবিত্র ত্রিত্বের উদ্দেশ্যে সংক্ষিপ্ত স্তুতিগীতি।
+source_en: Compendium of the CCC (Common Prayers)
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English
