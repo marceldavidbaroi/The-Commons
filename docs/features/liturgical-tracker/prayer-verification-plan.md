@@ -2,7 +2,7 @@
 
 > **Goal:** Verify and rewrite all 31 prayers in `src/lib/liturgical/content/prayers/` against authoritative Catholic **English** books and ***ভক্তিপুষ্প* (*Bhokti Puspo*, ১৪শ সংস্করণ, CBCB)** in **Bangla**.
 > **Single Source of Truth:** All UI views (`Prayer Library`, `Today`, `DayDetailDrawer`, `ChurchYearView`, `PrayerInfoButton`) read from `src/lib/liturgical/content/prayers/*.md` via `src/lib/liturgical/content/index.ts`.
-> **Current State:** **29 / 31 EN verified**, **21 / 31 BN verified** (**19 / 31 both verified**). Remaining BN drafts: 10 (9 not in 14th ed. PDF + `magnificat.md` clipped scan ending restored from Luke 1:54–55).
+> **Current State:** **31 / 31 EN verified (100%)**, **21 / 31 BN verified** (**21 / 31 both verified**). Remaining BN drafts: 10 (9 not in 14th ed. PDF + `magnificat.md` clipped scan ending restored from Luke 1:54–55).
 
 ---
 
@@ -147,7 +147,7 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 - **Books:** **CCCC** + **EI** + **FD** + **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `come-holy-spirit.md` | **CCCC** / **EI** | **BP** | draft | verified | V/R & Collect |
+| [x] | `come-holy-spirit.md` | **CCCC** / **EI** | **BP** | verified | verified | V/R & Collect |
 | [ ] | `divine-mercy-chaplet.md` | **FD** (St. Faustina Diary) | **BP** | verified | draft | Eternal Father / Sorrowful Passion / Holy God lines |
 
 ### Phase 4B — Gospel Canticles (3 files)
@@ -162,7 +162,7 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 - **Books:** **LOTH** + **EI** + **BP-LIT** / **BP**
 | Done | File (`src/lib/liturgical/content/prayers/`) | EN Book | BN Book | EN | BN | Check Focus |
 | :---: | --- | --- | --- | :---: | :---: | --- |
-| [ ] | `o-antiphons.md` | **LOTH** (Dec 17–23 Vespers) | **BP-LIT** / **BP** | draft | verified | All 7 antiphons, dates & titles |
+| [x] | `o-antiphons.md` | **LOTH** (Dec 17–23 Vespers) | **BP-LIT** / **BP** | verified | verified | All 7 antiphons, dates & titles |
 | [ ] | `te-deum.md` | **LOTH** / **EI** | **BP-LIT** / **BP** | verified | draft | Full verse structure & closing versicles |
 
 ---
@@ -193,13 +193,13 @@ status_bn: draft   # set to "verified" only when confirmed against source_bn
 | Phase 2B | Rosary & Protection | 3 | 3 / 2 |
 | Phase 3A | Morning, Angel & Meals | 3 | 3 / 3 |
 | Phase 3B | Acts & Evening | 4 | 4 / 1 |
-| Phase 4A | Holy Spirit & Divine Mercy | 2 | 1 / 1 |
+| Phase 4A | Holy Spirit & Divine Mercy | 2 | 2 / 1 |
 | Phase 4B | Gospel Canticles | 3 | 3 / 0 |
-| Phase 4C | Seasonal Antiphons & Hymn | 2 | 1 / 1 |
+| Phase 4C | Seasonal Antiphons & Hymn | 2 | 2 / 1 |
 | Phase 5A | Stations of the Cross | 1 | 1 / 1 |
 | Phase 5B | Litanies | 3 | 3 / 3 |
-| **Total** | **Prayers** | **31** | **29 / 21** |
+| **Total** | **Prayers** | **31** | **31 / 21** |
 
 ### Remaining Work Checklist
 - **BN `draft` (10):** `nicene-creed.md`, `magnificat.md` *(পৃ. ১১৮ clipped closing lines restored from Luke 1:54–55)*, `examination-of-conscience.md`, `spiritual-communion.md`, `anima-christi.md`, `st-michael.md`, `divine-mercy-chaplet.md`, `benedictus.md`, `nunc-dimittis.md`, `te-deum.md`.
-- **EN `draft` (2):** `come-holy-spirit.md`, `o-antiphons.md`.
+- **EN `draft` (0):** All 31 English prayers verified.

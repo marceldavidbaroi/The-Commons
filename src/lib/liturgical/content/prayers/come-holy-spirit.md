@@ -11,6 +11,7 @@ about_en: Drawing from the ancient Pentecost liturgy and Psalm 104:30, this invo
 about_bn: প্রাচীন পেন্তেকস্ত প্রার্থনাক্রম ও গীত ১০৪:৩০-এর ওপর ভিত্তি করে রচিত এই আহ্বানে বিশ্বাসীদের হৃদয় পবিত্র আত্মার আলো, প্রজ্ঞা ও ভালোবাসার আগুনে পূর্ণ করার প্রার্থনা করা হয়। এটি রিট্রিট, পড়াশোনা, সভার শুরুতে এবং স্বর্গারোহণ থেকে পেন্তেকস্ত পর্যন্ত নবদিনে বিশেষভাবে পাঠ করা হয়।
 source_en: Compendium of the CCC / Manual of Indulgences
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ১৫৩
+status_en: verified
 status_bn: verified
 ---
 

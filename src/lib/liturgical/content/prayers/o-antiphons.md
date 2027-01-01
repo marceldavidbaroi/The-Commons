@@ -9,8 +9,9 @@ summary_en: Seven ancient Advent Evening Prayer antiphons praying for the coming
 summary_bn: বড়দিনের আগে আগমনকালের সান্ধ্য প্রার্থনায় পঠিত সাতটি প্রাচীন প্রতিগীত।
 about_en: Dating from at least the 8th century, the seven “O Antiphons” frame the Magnificat during Evening Prayer from December 17 through December 23. Each invokes the coming Messiah under a biblical title from Isaiah—Wisdom, Lord, Root of Jesse, Key of David, Dayspring, King of Nations, and Emmanuel—and in Latin their initials backwards spell ERO CRAS (“Tomorrow, I will come”).
 about_bn: অন্তত ৮ম শতাব্দী থেকে প্রচলিত এই সাতটি ‘ও’ প্রতিগীত ১৭ থেকে ২৩ ডিসেম্বর পর্যন্ত আগমনকালের সান্ধ্য প্রার্থনায় (Vespers) মাগনিফিকাতের আগে ও পরে পাঠ করা হয়। প্রতিটি প্রতিগীতে পুরাতন নিয়মের প্রবক্তা যিশাইয়ের গ্রন্থ থেকে মশীহের একটি উপাধি উল্লেখ করে তাঁর আগমন প্রার্থনা করা হয়; লাতিন আদ্যক্ষরগুলো উল্টো করে সাজালে হয় ‘ERO CRAS’ (‘আগামীকাল আমি আসছি’)।
-source_en: Liturgy of the Hours (Advent Vespers)
+source_en: Liturgy of the Hours (Advent Vespers, ICEL 1975)
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ১৬৫–১৬৬
+status_en: verified
 status_bn: verified
 ---
 
