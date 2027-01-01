@@ -44,6 +44,41 @@ export function getBibleSearchUrl(citation: string): string {
 	return `https://www.biblegateway.com/passage/?search=${encodeURIComponent(citation)}&version=RSVCE`;
 }
 
+export function getUsccbReadingsUrl(iso: string): string {
+	const { year, month, day } = parseIsoDate(iso);
+	const mm = String(month).padStart(2, '0');
+	const dd = String(day).padStart(2, '0');
+	const yy = String(year).slice(-2);
+	return `https://bible.usccb.org/bible/readings/${mm}${dd}${yy}.cfm`;
+}
+
+export type UniversalisHour = 'lauds' | 'vespers' | 'compline' | 'readings' | 'mass';
+
+export function getUniversalisUrl(iso: string, hour: UniversalisHour): string {
+	const { year, month, day } = parseIsoDate(iso);
+	const yyyy = String(year);
+	const mm = String(month).padStart(2, '0');
+	const dd = String(day).padStart(2, '0');
+	return `https://universalis.com/${yyyy}${mm}${dd}/${hour}.htm`;
+}
+
+export interface LiturgicalExternalLink {
+	id: string;
+	label: string;
+	href: string;
+}
+
+export function getLiturgicalExternalLinks(iso: string): LiturgicalExternalLink[] {
+	return [
+		{ id: 'usccb', label: 'USCCB Readings', href: getUsccbReadingsUrl(iso) },
+		{ id: 'mass', label: 'Mass Propers', href: getUniversalisUrl(iso, 'mass') },
+		{ id: 'lauds', label: 'Lauds', href: getUniversalisUrl(iso, 'lauds') },
+		{ id: 'vespers', label: 'Vespers', href: getUniversalisUrl(iso, 'vespers') },
+		{ id: 'compline', label: 'Compline', href: getUniversalisUrl(iso, 'compline') },
+		{ id: 'office', label: 'Office of Readings', href: getUniversalisUrl(iso, 'readings') }
+	];
+}
+
 export function renderLiturgicalMarkdown(md: string, options?: { stripLeadingH1?: boolean }): string {
 	const source = options?.stripLeadingH1 ? md.replace(/^\s*#\s+[^\r\n]+(?:\r?\n)+/, '') : md;
 	return marked.parse(source, { async: false }) as string;

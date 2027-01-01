@@ -8,6 +8,7 @@
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 	import DayDetailDrawer from '../../liturgical/components/DayDetailDrawer.svelte';
 	import LiturgicalLibraryView from '../../liturgical/components/LiturgicalLibraryView.svelte';
+	import TodayPrayerPanel from '../../liturgical/components/TodayPrayerPanel.svelte';
 
 	const todayIso = getLocalTodayIso();
 	const todayParts = parseIsoDate(todayIso);
@@ -18,13 +19,24 @@
 	const initialParams = browser ? new URLSearchParams(window.location.search) : null;
 
 	let entrySlug = $state<string>(initialParams?.get('entry') ?? '');
+	let activeTab = $state<'today' | 'library'>(
+		initialParams?.get('entry') || initialParams?.get('tab') === 'library' ? 'library' : 'today'
+	);
 	let selectedDay = $state<LiturgicalDay | null>(null);
+
+	function openLibraryPrayer(slug: string) {
+		entrySlug = slug;
+		activeTab = 'library';
+	}
 
 	$effect(() => {
 		if (!browser) return;
 		const url = new URL(window.location.href);
 		const next = new URLSearchParams();
-		if (entrySlug) next.set('entry', entrySlug);
+		if (activeTab === 'library') {
+			next.set('tab', 'library');
+			if (entrySlug) next.set('entry', entrySlug);
+		}
 		const nextSearch = next.toString() ? `?${next.toString()}` : '';
 		if (url.search !== nextSearch) {
 			void goto(`${url.pathname}${nextSearch}`, {
@@ -44,7 +56,28 @@
 	<header class="tier-header">
 		<div class="header-left">
 			<h1 class="page-title">Daily Prayer</h1>
-			<span class="meta-pill">Rosary: {todayDay.rosary.name_en}</span>
+			<div class="tab-switch" role="tablist" aria-label="Daily prayer view">
+				<button
+					type="button"
+					role="tab"
+					class="tab-btn"
+					class:active={activeTab === 'today'}
+					aria-selected={activeTab === 'today'}
+					onclick={() => (activeTab = 'today')}
+				>
+					Today
+				</button>
+				<button
+					type="button"
+					role="tab"
+					class="tab-btn"
+					class:active={activeTab === 'library'}
+					aria-selected={activeTab === 'library'}
+					onclick={() => (activeTab = 'library')}
+				>
+					Prayer Library
+				</button>
+			</div>
 		</div>
 		<div class="header-actions">
 			<a href="/faith/bible-history?view=basics&entry=rosary-mysteries" class="secondary-link">
@@ -56,12 +89,20 @@
 		</div>
 	</header>
 
-	<LiturgicalLibraryView
-		category="prayers"
-		year={todayParts.year}
-		bind:selectedEntrySlug={entrySlug}
-		onSelectDay={(day) => (selectedDay = day)}
-	/>
+	{#if activeTab === 'today'}
+		<TodayPrayerPanel
+			day={todayDay}
+			onOpenLibraryPrayer={openLibraryPrayer}
+			onOpenReadings={() => (selectedDay = todayDay)}
+		/>
+	{:else}
+		<LiturgicalLibraryView
+			category="prayers"
+			year={todayParts.year}
+			bind:selectedEntrySlug={entrySlug}
+			onSelectDay={(day) => (selectedDay = day)}
+		/>
+	{/if}
 </div>
 
 <DayDetailDrawer day={selectedDay} onClose={() => (selectedDay = null)} />
@@ -97,14 +138,34 @@
 		letter-spacing: -0.01em;
 	}
 
-	.meta-pill {
-		font-size: 0.8rem;
+	.tab-switch {
+		display: inline-flex;
+		padding: 2px;
+		border-radius: 7px;
+		background: #f0ece3;
+		border: 1px solid var(--border-subtle, #e2dcd0);
+		gap: 2px;
+	}
+
+	.tab-btn {
+		padding: 0.24rem 0.65rem;
+		font-size: 0.78rem;
 		font-weight: 600;
-		padding: 0.18rem 0.55rem;
-		border-radius: 999px;
-		background: #f3efe6;
-		border: 1px solid var(--border-subtle, #e5e0d5);
+		border: none;
+		border-radius: 5px;
+		background: transparent;
 		color: var(--text-muted, #57534e);
+		cursor: pointer;
+	}
+
+	.tab-btn:hover {
+		color: var(--text-primary, #1c1917);
+	}
+
+	.tab-btn.active {
+		background: #fffdfa;
+		color: var(--text-primary, #1c1917);
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 	}
 
 	.header-actions {

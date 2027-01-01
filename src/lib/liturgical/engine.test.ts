@@ -304,4 +304,162 @@ describe('Liturgical Engine — Phase 1', () => {
 			expect(hf2022.celebration.rank).toBe('feast');
 		});
 	});
+
+	describe('Phase 1: Mass Rules, Observances & Devotions (2025–2028)', () => {
+		const stJosephSolemnity: FixedEvent = {
+			dateKey: '03-19',
+			rank: 'solemnity',
+			color: 'white',
+			title_en: 'Saint Joseph, Spouse of the Blessed Virgin Mary',
+			title_bn: 'সাধু যোসেফ',
+			one_liner_en: 'Patron of the Universal Church.',
+			one_liner_bn: 'সর্বজনীন গির্জার আশ্রয়দাতা।'
+		};
+
+		it('overrides Friday abstinence when a Solemnity falls on a Lenten Friday (2027-03-19 St. Joseph)', () => {
+			const day = getLiturgicalDay('2027-03-19', {
+				fixedEvents: { '03-19': stJosephSolemnity }
+			});
+			expect(day.season).toBe('lent');
+			expect(day.dayOfWeek).toBe(5); // Friday
+			expect(day.celebration.rank).toBe('solemnity');
+			expect(day.observances.fasting).toBe('none');
+			expect(day.observances.abstinenceDispensed).toBe(true);
+			expect(day.massRules.gloria).toBe(true);
+			expect(day.massRules.creed).toBe(true);
+			expect(day.massRules.acclamation).toBe('lenten');
+		});
+
+		it('computes Ash Wednesday & Good Friday fast_and_abstain and Lenten Friday abstain across 2025–2028', () => {
+			for (const year of [2025, 2026, 2027, 2028]) {
+				const b = getSeasonBoundaries(year);
+				const ashWed = getLiturgicalDay(b.ashWednesday);
+				expect(ashWed.observances.fasting).toBe('fast_and_abstain');
+				expect(ashWed.psalterWeek).toBe(4);
+				expect(ashWed.massRules.gloria).toBe(false);
+				expect(ashWed.massRules.acclamation).toBe('lenten');
+
+				const goodFri = getLiturgicalDay(b.goodFriday);
+				expect(goodFri.observances.fasting).toBe('fast_and_abstain');
+				expect(goodFri.massRules.gloria).toBe(false);
+				expect(goodFri.massRules.acclamation).toBe('lenten');
+			}
+
+			// Ordinary Lenten Friday (2026-03-13) has abstain + Stations of the Cross
+			const lentFri = getLiturgicalDay('2026-03-13');
+			expect(lentFri.season).toBe('lent');
+			expect(lentFri.dayOfWeek).toBe(5);
+			expect(lentFri.observances.fasting).toBe('abstain');
+			expect(lentFri.observances.abstinenceDispensed).toBeUndefined();
+			expect(lentFri.devotions.some((d) => d.id === 'stations-of-the-cross')).toBe(true);
+		});
+
+		it('suppresses Gloria & Alleluia in Lent while preserving them outside Advent/Lent and on Easter/Sequences', () => {
+			// Lent Sunday (2026-03-08)
+			const lentSun = getLiturgicalDay('2026-03-08');
+			expect(lentSun.massRules.gloria).toBe(false);
+			expect(lentSun.massRules.creed).toBe(true);
+			expect(lentSun.massRules.acclamation).toBe('lenten');
+
+			// Advent Sunday (2026-12-06)
+			const adventSun = getLiturgicalDay('2026-12-06');
+			expect(adventSun.massRules.gloria).toBe(false);
+			expect(adventSun.massRules.creed).toBe(true);
+			expect(adventSun.massRules.acclamation).toBe('alleluia');
+
+			// Easter Sunday, Pentecost, Corpus Christi, Our Lady of Sorrows
+			const b2026 = getSeasonBoundaries(2026);
+			const easter = getLiturgicalDay(b2026.easterSunday);
+			expect(easter.massRules.gloria).toBe(true);
+			expect(easter.massRules.creed).toBe(true);
+			expect(easter.massRules.sequence).toBe('victimae_paschali');
+
+			const pentecost = getLiturgicalDay(b2026.pentecost);
+			expect(pentecost.massRules.sequence).toBe('veni_sancte');
+
+			const corpus = getLiturgicalDay(b2026.corpusChristi);
+			expect(corpus.massRules.sequence).toBe('lauda_sion');
+			expect(corpus.observances.isHolyDayOfObligation).toBe(true);
+			expect(corpus.observances.isRegionalTransferable).toBe(true);
+
+			const sorrows = getLiturgicalDay('2026-09-15');
+			expect(sorrows.massRules.sequence).toBe('stabat_mater');
+		});
+
+		it('resolves all 7 O Antiphons (Dec 17–23) and Advent Wreath themes', () => {
+			for (let d = 17; d <= 23; d++) {
+				const day = getLiturgicalDay(`2026-12-${d}`);
+				expect(day.devotions.some((dev) => dev.id === `o-antiphon-12-${d}`)).toBe(true);
+				expect(day.devotions.some((dev) => dev.id.startsWith('advent-wreath-w'))).toBe(true);
+			}
+			const dec16 = getLiturgicalDay('2026-12-16');
+			expect(dec16.devotions.some((dev) => dev.id.startsWith('o-antiphon-'))).toBe(false);
+		});
+
+		it('computes Divine Mercy and Pentecost Novena day counts (1..9) across 2025–2028', () => {
+			for (const year of [2025, 2026, 2027, 2028]) {
+				const b = getSeasonBoundaries(year);
+				const dmStart = getLiturgicalDay(b.goodFriday);
+				const dmEnd = getLiturgicalDay(addDays(b.divineMercySunday, -1));
+				expect(dmStart.devotions.find((d) => d.id === 'divine-mercy-novena')?.progressLabel).toBe(
+					'Day 1 of 9'
+				);
+				expect(dmEnd.devotions.find((d) => d.id === 'divine-mercy-novena')?.progressLabel).toBe(
+					'Day 9 of 9'
+				);
+				// Divine Mercy Sunday is the Feast Day after the 9-day novena
+				expect(
+					getLiturgicalDay(b.divineMercySunday).devotions.find(
+						(d) => d.id === 'divine-mercy-novena'
+					)
+				).toBeUndefined();
+
+				const pEnd = getLiturgicalDay(addDays(b.pentecost, -1));
+				expect(pEnd.devotions.find((d) => d.id === 'pentecost-novena')?.progressLabel).toBe(
+					'Day 9 of 9'
+				);
+			}
+			// Day after Ascension in 2026 (Ascension = 2026-05-14)
+			const pStart2026 = getLiturgicalDay('2026-05-15');
+			expect(pStart2026.devotions.find((d) => d.id === 'pentecost-novena')?.progressLabel).toBe(
+				'Day 1 of 9'
+			);
+		});
+
+		it('detects First Friday, First Saturday, Monthly Dedications, and Holy Days of Obligation', () => {
+			// 2026-06-05 is First Friday; 2026-06-06 is First Saturday
+			const fri = getLiturgicalDay('2026-06-05');
+			expect(fri.observances.isFirstFriday).toBe(true);
+			expect(fri.observances.isFirstSaturday).toBe(false);
+			expect(fri.monthlyDedication.month).toBe(6);
+			expect(fri.monthlyDedication.title_en).toBe('Sacred Heart of Jesus');
+
+			const sat = getLiturgicalDay('2026-06-06');
+			expect(sat.observances.isFirstFriday).toBe(false);
+			expect(sat.observances.isFirstSaturday).toBe(true);
+
+			// Second Friday (2026-06-12) is not First Friday
+			expect(getLiturgicalDay('2026-06-12').observances.isFirstFriday).toBe(false);
+
+			// Christmas Day is non-transferable HDO
+			const xmas = getLiturgicalDay('2026-12-25');
+			expect(xmas.observances.isHolyDayOfObligation).toBe(true);
+			expect(xmas.observances.isRegionalTransferable).toBe(false);
+		});
+
+		it('computes Christmas and Easter Octave boundaries (days 1..8) across 2025–2028', () => {
+			for (const year of [2025, 2026, 2027, 2028]) {
+				const b = getSeasonBoundaries(year);
+				expect(getLiturgicalDay(`${year}-12-24`).observances.octaveDay).toBeUndefined();
+				expect(getLiturgicalDay(`${year}-12-25`).observances.octaveDay).toBe(1);
+				expect(getLiturgicalDay(`${year}-12-31`).observances.octaveDay).toBe(7);
+				expect(getLiturgicalDay(`${year}-01-01`).observances.octaveDay).toBe(8);
+				expect(getLiturgicalDay(`${year}-01-02`).observances.octaveDay).toBeUndefined();
+
+				expect(getLiturgicalDay(b.holySaturday).observances.octaveDay).toBeUndefined();
+				expect(getLiturgicalDay(b.easterSunday).observances.octaveDay).toBe(1);
+				expect(getLiturgicalDay(b.divineMercySunday).observances.octaveDay).toBe(8);
+			}
+		});
+	});
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { SEASONS, SEASON_ORDER } from './data/seasons';
 import { FIXED_EVENTS } from './data/fixed-events';
+import { O_ANTIPHONS } from './data/devotions';
 import { LECTIONARY, getReadings } from './data/lectionary';
 import { PRAYERS, LIBRARY_CATEGORIES, getPrayer, getSeasonGuide } from './content';
 import { getLiturgicalDay, getSeasonBoundaries, addDays } from './engine';
@@ -22,15 +23,41 @@ describe('Liturgical Content & Data — Phase 2A', () => {
 		}
 	});
 
-	it('loads all 8 bilingual prayer Markdown files', () => {
+	it('loads all 21 bilingual prayer Markdown files with valid slots and CBCB Bengali terminology', () => {
+		const validSlots = new Set(['morning', 'midday', 'evening', 'night', 'anytime']);
 		const slugs = Object.keys(PRAYERS);
-		expect(slugs.length).toBe(8);
+		expect(slugs.length).toBe(21);
 		for (const slug of slugs) {
 			const prayer = getPrayer(slug)!;
 			expect(prayer.title_en.length).toBeGreaterThan(0);
 			expect(prayer.title_bn.length).toBeGreaterThan(0);
 			expect(prayer.body).toContain('### English');
 			expect(prayer.body).toContain('### বাংলা');
+			if (prayer.slot) {
+				expect(validSlots.has(prayer.slot), `Invalid slot "${prayer.slot}" in ${slug}`).toBe(true);
+			}
+			const combinedBn = `${prayer.title_bn}\n${prayer.summary_bn}\n${prayer.body}`;
+			expect(combinedBn, `Non-CBCB term "মেরী" in ${slug}`).not.toContain('মেরী');
+			expect(combinedBn, `Non-CBCB term "গীতসংহিতা" in ${slug}`).not.toContain('গীতসংহিতা');
+		}
+	});
+
+	it('resolves prayer_slugs referenced by devotions.ts and engine devotions (excluding Phase 4C pending)', () => {
+		const pendingPhase4C = new Set(['o-antiphons', 'stations-of-the-cross']);
+		const slugs = new Set<string>();
+		for (const entry of Object.values(O_ANTIPHONS)) {
+			if (entry.prayer_slug) slugs.add(entry.prayer_slug);
+		}
+		// Spot-check engine devotion slugs from Novenas
+		for (const iso of ['2026-04-03', '2026-05-15']) {
+			const day = getLiturgicalDay(iso);
+			for (const dev of day.devotions) {
+				if (dev.prayer_slug) slugs.add(dev.prayer_slug);
+			}
+		}
+		for (const slug of slugs) {
+			if (pendingPhase4C.has(slug)) continue;
+			expect(getPrayer(slug), `Missing devotion prayer "${slug}"`).toBeDefined();
 		}
 	});
 

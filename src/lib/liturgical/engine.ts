@@ -1,10 +1,22 @@
+import {
+	ADVENT_WREATH_THEMES,
+	FIXED_HOLY_DAYS_OF_OBLIGATION,
+	MONTHLY_DEDICATIONS,
+	MOVABLE_HOLY_DAYS_OF_OBLIGATION,
+	O_ANTIPHONS
+} from './data/devotions';
 import type {
 	CelebrationCandidate,
+	DailyDevotion,
+	DailyMassRules,
+	DailyObservances,
 	EngineOptions,
+	FastingRule,
 	FixedEvent,
 	LiturgicalColor,
 	LiturgicalDay,
 	LiturgicalRank,
+	PsalterWeek,
 	RosaryMystery,
 	SeasonBoundaries,
 	SeasonId,
@@ -738,6 +750,271 @@ function fixedEventToCandidate(event: FixedEvent): CelebrationCandidate {
 }
 
 // ---------------------------------------------------------------------------
+// Daily Liturgy Rules, Observances & Devotions
+// ---------------------------------------------------------------------------
+
+/**
+ * Returns the 4-week Psalter cycle (1..4) for the Liturgy of the Hours.
+ * Ash Wednesday–Saturday (seasonWeek 0) uses Psalter Week IV.
+ */
+export function getPsalterWeek(season: SeasonId, seasonWeek: number): PsalterWeek {
+	if (season === 'triduum') return 4;
+	if (seasonWeek <= 0) return 4;
+	return (((seasonWeek - 1) % 4) + 1) as PsalterWeek;
+}
+
+/**
+ * Returns the Mass rule flags (Gloria, Creed, Gospel Acclamation, Sequence).
+ */
+export function getMassRules(
+	isoDate: string,
+	dayOfWeek: number,
+	season: SeasonId,
+	celebration: CelebrationCandidate,
+	octaveDay?: number
+): DailyMassRules {
+	const isSunday = dayOfWeek === 0;
+	const isGoodFridayOrHolySat =
+		celebration.id === 'good_friday' || celebration.id === 'holy_saturday';
+	const isEasterOctaveWeekday = celebration.id.startsWith('easter_octave_');
+
+	let gloria = false;
+	if (isGoodFridayOrHolySat) {
+		gloria = false;
+	} else if (
+		celebration.id === 'holy_thursday' ||
+		celebration.rank === 'solemnity' ||
+		celebration.rank === 'feast' ||
+		octaveDay !== undefined
+	) {
+		gloria = true;
+	} else if (isSunday && season !== 'advent' && season !== 'lent') {
+		gloria = true;
+	}
+
+	const creed =
+		isSunday || (celebration.rank === 'solemnity' && !isEasterOctaveWeekday);
+
+	const acclamation: DailyMassRules['acclamation'] =
+		season === 'lent' || season === 'triduum' ? 'lenten' : 'alleluia';
+
+	const dateKey = toMonthDayKey(isoDate);
+	let sequence: DailyMassRules['sequence'];
+	if (celebration.id === 'easter_sunday') {
+		sequence = 'victimae_paschali';
+	} else if (celebration.id === 'pentecost') {
+		sequence = 'veni_sancte';
+	} else if (celebration.id === 'corpus_christi') {
+		sequence = 'lauda_sion';
+	} else if (dateKey === '09-15') {
+		sequence = 'stabat_mater';
+	}
+
+	return {
+		gloria,
+		creed,
+		acclamation,
+		...(sequence ? { sequence } : {})
+	};
+}
+
+function getOctaveDay(isoDate: string, boundaries: SeasonBoundaries): number | undefined {
+	const { month, day } = parseIsoDate(isoDate);
+	if (month === 12 && day >= 25 && day <= 31) {
+		return day - 24; // Dec 25 = 1 .. Dec 31 = 7
+	}
+	if (month === 1 && day === 1) {
+		return 8; // Mary, Mother of God = Christmas Octave Day 8
+	}
+	const daysSinceEaster = diffDays(isoDate, boundaries.easterSunday);
+	if (daysSinceEaster >= 0 && daysSinceEaster <= 7) {
+		return daysSinceEaster + 1; // Easter Sunday = 1 .. Divine Mercy Sunday = 8
+	}
+	return undefined;
+}
+
+/**
+ * Computes fasting/abstinence, Holy Day of Obligation, octave day, vigil eve,
+ * and First Friday / First Saturday observances.
+ */
+export function getObservances(
+	isoDate: string,
+	dayOfWeek: number,
+	day: number,
+	season: SeasonId,
+	celebration: CelebrationCandidate,
+	boundaries: SeasonBoundaries,
+	fixedEventMeta?: { isHolyDayOfObligation?: boolean; isRegionalTransferable?: boolean }
+): DailyObservances {
+	const dateKey = toMonthDayKey(isoDate);
+	let fasting: FastingRule = 'none';
+	let abstinenceDispensed: boolean | undefined;
+
+	if (isoDate === boundaries.ashWednesday || isoDate === boundaries.goodFriday) {
+		fasting = 'fast_and_abstain';
+	} else if (dayOfWeek === 5 && season === 'lent') {
+		if (celebration.rank === 'solemnity') {
+			fasting = 'none';
+			abstinenceDispensed = true;
+		} else {
+			fasting = 'abstain';
+		}
+	}
+
+	const fixedHdo = FIXED_HOLY_DAYS_OF_OBLIGATION[dateKey];
+	const movableHdo =
+		celebration.id === 'ascension'
+			? MOVABLE_HOLY_DAYS_OF_OBLIGATION.ascension
+			: celebration.id === 'corpus_christi'
+				? MOVABLE_HOLY_DAYS_OF_OBLIGATION.corpus_christi
+				: undefined;
+
+	const isHolyDayOfObligation = Boolean(
+		fixedEventMeta?.isHolyDayOfObligation ?? fixedHdo ?? movableHdo
+	);
+	const isRegionalTransferable =
+		fixedEventMeta?.isRegionalTransferable ??
+		fixedHdo?.isRegionalTransferable ??
+		movableHdo?.isRegionalTransferable;
+
+	const tomorrow = addDays(isoDate, 1);
+	const tomorrowKey = toMonthDayKey(tomorrow);
+	const isVigilEve =
+		dayOfWeek === 6 ||
+		Boolean(FIXED_HOLY_DAYS_OF_OBLIGATION[tomorrowKey]) ||
+		tomorrow === boundaries.easterSunday ||
+		tomorrow === boundaries.pentecost ||
+		tomorrow === boundaries.ascension ||
+		tomorrow === boundaries.corpusChristi;
+
+	const octaveDay = getOctaveDay(isoDate, boundaries);
+	const isFirstFriday = dayOfWeek === 5 && day <= 7;
+	const isFirstSaturday = dayOfWeek === 6 && day <= 7;
+
+	return {
+		fasting,
+		...(abstinenceDispensed ? { abstinenceDispensed } : {}),
+		isHolyDayOfObligation,
+		...(isRegionalTransferable !== undefined ? { isRegionalTransferable } : {}),
+		...(isVigilEve ? { isVigilEve } : {}),
+		...(octaveDay !== undefined ? { octaveDay } : {}),
+		isFirstFriday,
+		isFirstSaturday
+	};
+}
+
+/**
+ * Resolves seasonal and recurring daily devotions (Advent Wreath, O Antiphons,
+ * Epiphany House Blessing, Lenten Friday Stations, Divine Mercy & Pentecost
+ * Novenas, First Friday & First Saturday).
+ */
+export function getDailyDevotions(
+	isoDate: string,
+	dayOfWeek: number,
+	season: SeasonId,
+	seasonWeek: number,
+	celebration: CelebrationCandidate,
+	observances: DailyObservances,
+	boundaries: SeasonBoundaries
+): DailyDevotion[] {
+	const devotions: DailyDevotion[] = [];
+	const dateKey = toMonthDayKey(isoDate);
+
+	// Advent Wreath (Weeks 1–4)
+	if (season === 'advent' && seasonWeek >= 1 && seasonWeek <= 4) {
+		const theme = ADVENT_WREATH_THEMES[seasonWeek as 1 | 2 | 3 | 4];
+		devotions.push({
+			id: `advent-wreath-w${seasonWeek}`,
+			title_en: theme.title_en,
+			title_bn: theme.title_bn,
+			note_en: theme.note_en,
+			note_bn: theme.note_bn
+		});
+	}
+
+	// O Antiphons (Dec 17–23)
+	const oAntiphon = O_ANTIPHONS[dateKey];
+	if (oAntiphon) {
+		devotions.push({
+			id: oAntiphon.id,
+			title_en: oAntiphon.title_en,
+			title_bn: oAntiphon.title_bn,
+			note_en: oAntiphon.note_en,
+			note_bn: oAntiphon.note_bn,
+			prayer_slug: oAntiphon.prayer_slug
+		});
+	}
+
+	// Epiphany House Blessing (Jan 6 or transferred Epiphany)
+	if (dateKey === '01-06' || celebration.id === 'epiphany') {
+		const year = parseIsoDate(isoDate).year;
+		const c = String(year).slice(0, 2);
+		const d = String(year).slice(2);
+		devotions.push({
+			id: 'epiphany-house-blessing',
+			title_en: `Epiphany House Blessing (${c}+C+M+B+${d})`,
+			title_bn: `প্রকাশ-পর্বের গৃহ আশীর্বাদ (${c}+C+M+B+${d})`,
+			note_en: 'Christus Mansionem Benedicat — May Christ bless this house.',
+			note_bn: 'খ্রিস্ট এই গৃহকে আশীর্বাদ করুন।'
+		});
+	}
+
+	// Lenten Friday Stations of the Cross
+	if (season === 'lent' && dayOfWeek === 5) {
+		devotions.push({
+			id: 'stations-of-the-cross',
+			title_en: 'Stations of the Cross',
+			title_bn: 'ক্রুশের পথ (১৪টি স্থান)',
+			note_en: 'Traditional Friday Lenten devotion meditating on the Passion.',
+			note_bn: 'প্রায়শ্চিত্তকালের প্রতি শুক্রবার প্রভুর দুঃখভোগ ধ্যানের ভক্তি।',
+			prayer_slug: 'stations-of-the-cross'
+		});
+	}
+
+	// Divine Mercy Novena (Good Friday .. Divine Mercy Sunday, Day 1..9)
+	const dmDay = diffDays(isoDate, boundaries.goodFriday) + 1;
+	if (dmDay >= 1 && dmDay <= 9) {
+		devotions.push({
+			id: 'divine-mercy-novena',
+			title_en: 'Divine Mercy Novena',
+			title_bn: 'দিব্য করুণার নবদিন প্রার্থনা',
+			progressLabel: `Day ${dmDay} of 9`,
+			prayer_slug: 'divine-mercy-chaplet'
+		});
+	}
+
+	// Pentecost Novena (Ascension + 1 .. Pentecost, Day 1..9)
+	const pentecostNovenaDay = diffDays(isoDate, boundaries.ascension);
+	if (pentecostNovenaDay >= 1 && pentecostNovenaDay <= 9) {
+		devotions.push({
+			id: 'pentecost-novena',
+			title_en: 'Pentecost Novena',
+			title_bn: 'পেন্তেকস্তের নবদিন প্রার্থনা',
+			progressLabel: `Day ${pentecostNovenaDay} of 9`,
+			prayer_slug: 'come-holy-spirit'
+		});
+	}
+
+	// First Friday (Sacred Heart) & First Saturday (Immaculate Heart)
+	if (observances.isFirstFriday) {
+		devotions.push({
+			id: 'first-friday',
+			title_en: 'First Friday — Sacred Heart',
+			title_bn: 'প্রথম শুক্রবার — যিশুর পবিত্র হৃদয়'
+		});
+	}
+	if (observances.isFirstSaturday) {
+		devotions.push({
+			id: 'first-saturday',
+			title_en: 'First Saturday — Immaculate Heart',
+			title_bn: 'প্রথম শনিবার — মা মারিয়ার নির্মল হৃদয়'
+		});
+	}
+
+	return devotions;
+}
+
+// ---------------------------------------------------------------------------
 // Public Day & Month Computation
 // ---------------------------------------------------------------------------
 
@@ -766,16 +1043,46 @@ export function getLiturgicalDay(isoDate: string, options?: EngineOptions): Litu
 
 	const dateKey = toMonthDayKey(isoDate);
 	const fixedEntry = options?.fixedEvents?.[dateKey];
+	let fixedEventMeta:
+		| { isHolyDayOfObligation?: boolean; isRegionalTransferable?: boolean }
+		| undefined;
 	if (fixedEntry) {
 		const list = Array.isArray(fixedEntry) ? fixedEntry : [fixedEntry];
 		for (const ev of list) {
 			candidates.push(fixedEventToCandidate(ev));
+			if (ev.isHolyDayOfObligation !== undefined && !fixedEventMeta) {
+				fixedEventMeta = {
+					isHolyDayOfObligation: ev.isHolyDayOfObligation,
+					isRegionalTransferable: ev.isRegionalTransferable
+				};
+			}
 		}
 	}
 
 	const { celebration, displaced } = resolvePrecedence(candidates, season);
 	const lectionaryKey = celebration.lectionary_key ?? temporalKey;
 	const readings = options?.lectionary?.[lectionaryKey];
+	const psalterWeek = getPsalterWeek(season, seasonWeek);
+	const observances = getObservances(
+		isoDate,
+		dayOfWeek,
+		day,
+		season,
+		celebration,
+		boundaries,
+		fixedEventMeta
+	);
+	const massRules = getMassRules(isoDate, dayOfWeek, season, celebration, observances.octaveDay);
+	const monthlyDedication = MONTHLY_DEDICATIONS[month];
+	const devotions = getDailyDevotions(
+		isoDate,
+		dayOfWeek,
+		season,
+		seasonWeek,
+		celebration,
+		observances,
+		boundaries
+	);
 
 	return {
 		date: isoDate,
@@ -792,7 +1099,12 @@ export function getLiturgicalDay(isoDate: string, options?: EngineOptions): Litu
 		celebration,
 		displaced,
 		lectionaryKey,
-		readings
+		readings,
+		psalterWeek,
+		massRules,
+		observances,
+		monthlyDedication,
+		devotions
 	};
 }
 

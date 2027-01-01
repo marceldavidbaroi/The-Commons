@@ -24,6 +24,49 @@ export type WeekdayCycle = 'I' | 'II';
 
 export type RosaryMysteryType = 'joyful' | 'sorrowful' | 'glorious' | 'luminous';
 
+export type PsalterWeek = 1 | 2 | 3 | 4;
+export type FastingRule = 'fast_and_abstain' | 'abstain' | 'none';
+export type PrayerSlot = 'morning' | 'midday' | 'evening' | 'night' | 'anytime';
+
+export interface DailyMassRules {
+	gloria: boolean;
+	creed: boolean;
+	acclamation: 'alleluia' | 'lenten';
+	sequence?: 'victimae_paschali' | 'veni_sancte' | 'lauda_sion' | 'stabat_mater';
+}
+
+export interface DailyObservances {
+	fasting: FastingRule;
+	/** True when a Friday Solemnity lifts Friday abstinence */
+	abstinenceDispensed?: boolean;
+	isHolyDayOfObligation: boolean;
+	/** True if local conferences may transfer/dispense this HDO */
+	isRegionalTransferable?: boolean;
+	isVigilEve?: boolean;
+	/** 1..8 for Christmas & Easter octaves */
+	octaveDay?: number;
+	isFirstFriday: boolean;
+	isFirstSaturday: boolean;
+}
+
+export interface DailyDevotion {
+	id: string;
+	title_en: string;
+	title_bn: string;
+	note_en?: string;
+	note_bn?: string;
+	prayer_slug?: string;
+	/** e.g. 'Day 3 of 9' for Divine Mercy / Pentecost Novena */
+	progressLabel?: string;
+}
+
+export interface MonthlyDedication {
+	/** 1..12 */
+	month: number;
+	title_en: string;
+	title_bn: string;
+}
+
 export interface RosaryMystery {
 	type: RosaryMysteryType;
 	name_en: string;
@@ -60,6 +103,8 @@ export interface FixedEvent {
 	prayer_slug?: string;
 	/** Optional lectionary key override for this fixed celebration */
 	lectionary_key?: string;
+	isHolyDayOfObligation?: boolean;
+	isRegionalTransferable?: boolean;
 }
 
 export interface CelebrationCandidate {
@@ -100,6 +145,11 @@ export interface LiturgicalDay {
 	lectionaryKey: string;
 	/** Resolved readings if provided by a lectionary map */
 	readings?: ReadingRef;
+	psalterWeek: PsalterWeek;
+	massRules: DailyMassRules;
+	observances: DailyObservances;
+	monthlyDedication: MonthlyDedication;
+	devotions: DailyDevotion[];
 }
 
 export interface SeasonBoundaries {

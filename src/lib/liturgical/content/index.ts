@@ -1,9 +1,12 @@
+import type { PrayerSlot } from '../types';
+
 export interface PrayerDoc {
 	slug: string;
 	title_en: string;
 	title_bn: string;
 	category: string;
 	season?: string;
+	slot?: PrayerSlot;
 	summary_en: string;
 	summary_bn: string;
 	body: string;
@@ -69,6 +72,7 @@ for (const [path, raw] of Object.entries(prayerFiles)) {
 		title_bn: meta.title_bn ?? '',
 		category: meta.category ?? 'core',
 		season: meta.season,
+		slot: meta.slot as PrayerSlot | undefined,
 		summary_en: meta.summary_en ?? '',
 		summary_bn: meta.summary_bn ?? '',
 		body

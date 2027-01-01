@@ -1,0 +1,41 @@
+---
+slug: anima-christi
+title_en: Anima Christi (Soul of Christ)
+title_bn: খ্রিস্টের আত্মা (আনিমা খ্রিস্তি)
+category: daily
+slot: anytime
+summary_en: Traditional medieval prayer of thanksgiving after receiving Holy Communion.
+summary_bn: পবিত্র খ্রিস্টপ্রসাদ গ্রহণের পর ধন্যবাদের ঐতিহ্যবাহী প্রার্থনা।
+---
+
+### English
+
+Soul of Christ, sanctify me.
+Body of Christ, save me.
+Blood of Christ, inebriate me.
+Water from the side of Christ, wash me.
+Passion of Christ, strengthen me.
+O good Jesus, hear me.
+Within Your wounds hide me.
+Permit me not to be separated from You.
+From the wicked foe defend me.
+At the hour of my death call me,
+and bid me come to You,
+that with Your saints I may praise You
+forever and ever. Amen.
+
+### বাংলা (Bengali)
+
+খ্রিস্টের আত্মা, আমাকে পবিত্র করো।
+খ্রিস্টের দেহ, আমাকে রক্ষা করো।
+খ্রিস্টের রক্ত, আমাকে অনুপ্রাণিত করো।
+খ্রিস্টের পার্শ্বের জল, আমাকে ধৌত করো।
+খ্রিস্টের দুঃখভোগ, আমাকে শক্তি দাও।
+হে মঙ্গলময় যিশু, আমার প্রার্থনা শোনো।
+তোমার ক্ষতের মাঝে আমাকে আশ্রয় দাও।
+আমাকে কখনো তোমার থেকে বিচ্ছিন্ন হতে দিও না।
+দুষ্ট শত্রুর হাত থেকে আমাকে রক্ষা করো।
+আমার মৃত্যুর সময় আমাকে ডাকো,
+এবং তোমার কাছে আসতে বলো,
+যেন তোমার সাধুদের সঙ্গে আমি তোমার প্রশংসা করতে পারি
+যুগে যুগে। আমেন।
