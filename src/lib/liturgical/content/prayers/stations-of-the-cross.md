@@ -7,6 +7,11 @@ season: lent
 slot: anytime
 summary_en: Fourteen short meditations on the Passion of Christ, traditionally prayed on Fridays in Lent.
 summary_bn: প্রায়শ্চিত্তকালের প্রতি শুক্রবার প্রভু যিশুর দুঃখভোগ ধ্যানের ১৪টি সংক্ষিপ্ত স্থান।
+about_en: Growing out of pilgrimages to Jerusalem’s Via Dolorosa and popularized in the 18th century by St. Alphonsus Liguori, the Stations of the Cross (Way of the Cross) walks prayerfully through fourteen moments of Jesus’ condemnation, crucifixion, and burial. It is traditionally prayed on Fridays during Lent and on Good Friday.
+about_bn: জেরুজালেমের ‘ভিয়া দোলোরোসা’ তীর্থযাত্রার ঐতিহ্য থেকে উদ্ভূত এবং ১৮শ শতাব্দীতে সাধু আলফন্সাস লিগোরির মাধ্যমে জনপ্রিয় হওয়া এই ভক্তিমূলক প্রার্থনায় যিশুর বিচার, ক্রুশধারণ ও সমাধির ১৪টি স্থান ধ্যান করা হয়। প্রায়শ্চিত্তকালের প্রতি শুক্রবার এবং গুড ফ্রাইডেতে এটি বিশেষভাবে পাঠ করা হয়।
+source_en: Traditional Catholic (St. Alphonsus Liguori / Public Domain)
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

@@ -6,6 +6,11 @@ category: devotion
 slot: anytime
 summary_en: Traditional devotion to the Sacred Heart, prayed especially in June and on First Fridays.
 summary_bn: বিশেষ করে জুন মাসে ও প্রথম শুক্রবারে পঠিত যিশুর পবিত্র হৃদয়ের স্তুতিমালা।
+about_en: Approved for the universal Church by Pope Leo XIII in 1899, this litany meditates on the mercy, love, patience, and sacrifice of Christ’s Sacred Heart through thirty-three invocations (here in a concise devotional selection). It is traditionally prayed during June and on the First Friday of each month.
+about_bn: ১৮৯৯ সালে পোপ ত্রয়োদশ লিও সমগ্র মণ্ডলীর জন্য এই স্তুতিমালা অনুমোদন করেন। এতে যিশু খ্রিস্টের পবিত্র হৃদয়ের করুণা, প্রেম, ধৈর্য ও আত্মত্যাগের ধ্যান করা হয় (এখানে সংক্ষিপ্ত রূপে সংকলিত)। জুন মাসে এবং প্রতি মাসের প্রথম শুক্রবারে এটি বিশেষভাবে পাঠ করা হয়।
+source_en: Manual of Indulgences / Vatican
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

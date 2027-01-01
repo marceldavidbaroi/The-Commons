@@ -6,6 +6,11 @@ category: core
 slot: anytime
 summary_en: Ancient Christian hymn of praise and thanksgiving, prayed on Sundays, Solemnities, and Dec 31.
 summary_bn: রবিবার, মহাপর্ব ও বছরের শেষ দিনে (৩১ ডিসেম্বর) পঠিত প্রাচীন ধন্যবাদ ও স্তুতিগীত।
+about_en: A majestic early Christian hymn dating from the 4th–5th centuries (traditionally linked to St. Ambrose and St. Augustine), the Te Deum (“We praise You, O God”) joins heaven and earth in acclamation of the Trinity and Christ’s victory. It is sung or prayed on Sundays (outside Lent), Solemnities, and on December 31 in thanksgiving for the closing year.
+about_bn: ৪র্থ–৫ম শতাব্দীর এই মহিমাময় প্রাচীন স্তুতিগীতটি (‘তোমাকে স্তুতি করি, হে ঈশ্বর’) ত্রিত্ব ঈশ্বর এবং খ্রিস্টের বিজয়ের উদ্দেশ্যে স্বর্গ ও পৃথিবীর মিলিত জয়ধ্বনি। প্রায়শ্চিত্তকাল ছাড়া রবিবারগুলোতে, মহাপর্বে এবং বর্ষশেষে ধন্যবাদ জানানোর জন্য ৩১ ডিসেম্বর এটি বিশেষভাবে পাঠ ও গীত হয়।
+source_en: Liturgy of the Hours / Manual of Indulgences
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

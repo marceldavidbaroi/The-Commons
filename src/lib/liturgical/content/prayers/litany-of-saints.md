@@ -6,6 +6,11 @@ category: devotion
 slot: anytime
 summary_en: Traditional intercessory litany calling upon the saints, prayed at Easter Vigil and All Saints.
 summary_bn: পুনরুত্থান জাগরণী ও সকল সাধুর পর্বে পঠিত সাধুদের মধ্যস্থতা প্রার্থনা।
+about_en: One of the Church’s oldest prayers, the Litany of the Saints invokes the intercession of the Blessed Virgin Mary, the angels, apostles, martyrs, and holy men and women in heaven (CCC 2683). It is chanted at the Easter Vigil, ordinations, baptisms, and on All Saints’ Day.
+about_bn: মণ্ডলীর প্রাচীনতম প্রার্থনাগুলোর একটি এই স্তুতিমালায় স্বর্গবাসী মা মারিয়া, স্বর্গদূত, প্রেরিত, শহিদ এবং সকল সাধু-সাধ্বীর মধ্যস্থতা প্রার্থনা করা হয় (CCC 2683)। পুনরুত্থান জাগরণী, যাজকীয় অভিষেক, বাপ্তিস্ম এবং সকল সাধুর পর্বে এটি বিশেষভাবে গীত ও পঠিত হয়।
+source_en: Roman Missal / Liturgy of the Hours
+source_bn: ভক্তিপুষ্প (CBCB)
+status_bn: draft
 ---
 
 ### English

@@ -7,7 +7,12 @@
 	import { getLiturgicalDay, toIsoDate } from "$lib/liturgical/engine";
 	import { FIXED_EVENTS } from "$lib/liturgical/data/fixed-events";
 	import { LECTIONARY } from "$lib/liturgical/data/lectionary";
-	import { renderLiturgicalMarkdown } from "$lib/liturgical/utils";
+	import {
+		renderLiturgicalMarkdown,
+		renderPrayerMarkdown,
+		splitPrayerBody,
+		type PrayerLang
+	} from "$lib/liturgical/utils";
 	import type { LiturgicalDay } from "$lib/liturgical/types";
 	import PrayerInfoButton from "./PrayerInfoButton.svelte";
 	import ApostlesFlowChart from "./ApostlesFlowChart.svelte";
@@ -53,6 +58,14 @@
 
 	let mapGroup = $state<MapGroup>("jesus");
 	let activeMapPlace = $state<LibraryEntry | null>(null);
+	let prayerLang = $state<PrayerLang>("bn");
+
+	const selectedPrayerParts = $derived(
+		selectedEntry?.prayerDoc ? splitPrayerBody(selectedEntry.body) : null,
+	);
+	const hasBilingualPrayer = $derived(
+		Boolean(selectedPrayerParts?.en && selectedPrayerParts?.bn),
+	);
 
 	const visibleEntries = $derived(
 		category === "map"
@@ -435,8 +448,38 @@
 				</div>
 				{#if selectedEntry.prayerDoc || (selectedEntry.feast_date && onSelectDay)}
 					<div class="reader-actions">
+						{#if hasBilingualPrayer}
+							<div
+								class="lang-toggle"
+								role="group"
+								aria-label="Prayer language"
+							>
+								<button
+									type="button"
+									class="lang-btn"
+									class:active={prayerLang === "bn"}
+									aria-pressed={prayerLang === "bn"}
+									lang="bn"
+									onclick={() => (prayerLang = "bn")}
+								>
+									বাংলা
+								</button>
+								<button
+									type="button"
+									class="lang-btn"
+									class:active={prayerLang === "en"}
+									aria-pressed={prayerLang === "en"}
+									onclick={() => (prayerLang = "en")}
+								>
+									English
+								</button>
+							</div>
+						{/if}
 						{#if selectedEntry.prayerDoc}
-							<PrayerInfoButton prayer={selectedEntry.prayerDoc} defaultLang="bn" />
+							<PrayerInfoButton
+								prayer={selectedEntry.prayerDoc}
+								defaultLang={prayerLang}
+							/>
 						{/if}
 						{#if selectedEntry.feast_date && onSelectDay}
 							<button
@@ -451,22 +494,46 @@
 					</div>
 				{/if}
 			</header>
-			<div class="reader-body markdown-body">
-				{@html renderLiturgicalMarkdown(selectedEntry.body, {
-					stripLeadingH1: true,
-				})}
+			<div
+				class="reader-body markdown-body"
+				class:prayer-bn={hasBilingualPrayer && prayerLang === "bn"}
+				class:prayer-en={hasBilingualPrayer && prayerLang === "en"}
+				lang={hasBilingualPrayer ? prayerLang : undefined}
+			>
+				{#if hasBilingualPrayer}
+					{@html renderPrayerMarkdown(selectedEntry.body, prayerLang)}
+				{:else}
+					{@html renderLiturgicalMarkdown(selectedEntry.body, {
+						stripLeadingH1: true,
+					})}
+				{/if}
 				{#if selectedEntry.prayerDoc?.source_en || selectedEntry.prayerDoc?.source_bn}
 					<footer class="prayer-source">
-						{#if selectedEntry.prayerDoc.source_en}
-							<span>Source: {selectedEntry.prayerDoc.source_en}</span>
-						{/if}
-						{#if selectedEntry.prayerDoc.source_bn}
-							<span lang="bn">
-								সূত্র: {selectedEntry.prayerDoc.source_bn}
-								{#if selectedEntry.prayerDoc.status_bn === "draft"}
-									<span class="source-status">(draft)</span>
-								{/if}
-							</span>
+						{#if hasBilingualPrayer && prayerLang === "bn"}
+							{#if selectedEntry.prayerDoc.source_bn}
+								<span lang="bn">
+									সূত্র: {selectedEntry.prayerDoc.source_bn}
+									{#if selectedEntry.prayerDoc.status_bn === "draft"}
+										<span class="source-status">(draft)</span>
+									{/if}
+								</span>
+							{/if}
+						{:else if hasBilingualPrayer && prayerLang === "en"}
+							{#if selectedEntry.prayerDoc.source_en}
+								<span>Source: {selectedEntry.prayerDoc.source_en}</span>
+							{/if}
+						{:else}
+							{#if selectedEntry.prayerDoc.source_en}
+								<span>Source: {selectedEntry.prayerDoc.source_en}</span>
+							{/if}
+							{#if selectedEntry.prayerDoc.source_bn}
+								<span lang="bn">
+									সূত্র: {selectedEntry.prayerDoc.source_bn}
+									{#if selectedEntry.prayerDoc.status_bn === "draft"}
+										<span class="source-status">(draft)</span>
+									{/if}
+								</span>
+							{/if}
 						{/if}
 					</footer>
 				{/if}
@@ -664,6 +731,50 @@
 		align-items: center;
 		gap: 0.45rem;
 		flex-shrink: 0;
+	}
+
+	.lang-toggle {
+		display: inline-flex;
+		padding: 2px;
+		background: #f3efe6;
+		border: 1px solid var(--border-subtle, #e2dccf);
+		border-radius: 6px;
+		gap: 2px;
+	}
+
+	.lang-btn {
+		border: none;
+		background: transparent;
+		padding: 0.2rem 0.55rem;
+		font-size: 0.76rem;
+		font-weight: 500;
+		color: var(--text-muted, #5f5952);
+		border-radius: 4px;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.lang-btn:hover {
+		color: var(--text-primary, #1c1917);
+	}
+
+	.lang-btn.active {
+		background: #fffdfa;
+		color: var(--text-primary, #1c1917);
+		font-weight: 600;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+	}
+
+	.markdown-body.prayer-bn :global(p),
+	.markdown-body.prayer-bn :global(li) {
+		font-size: 1.05rem;
+		line-height: 1.9;
+	}
+
+	.markdown-body.prayer-en :global(p),
+	.markdown-body.prayer-en :global(li) {
+		font-size: 0.98rem;
+		line-height: 1.75;
 	}
 
 	.inspect-btn {

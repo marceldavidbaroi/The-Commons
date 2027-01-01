@@ -4,7 +4,8 @@
 	import {
 		formatDisplayDate,
 		getLiturgicalExternalLinks,
-		renderLiturgicalMarkdown
+		renderPrayerMarkdown,
+		type PrayerLang
 	} from '$lib/liturgical/utils';
 	import type { LiturgicalDay } from '$lib/liturgical/types';
 	import ExternalLinksHelp from './ExternalLinksHelp.svelte';
@@ -19,6 +20,7 @@
 	let { day, onOpenLibraryPrayer, onOpenReadings }: Props = $props();
 
 	let openKey = $state<string | null>(null);
+	let prayerLang = $state<PrayerLang>('bn');
 
 	const PSALTER_ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };
 	const seasonMeta = $derived(SEASONS[day.season]);
@@ -146,6 +148,27 @@
 				Monthly Dedication: <strong>{day.monthlyDedication.title_en}</strong>
 				<span lang="bn" class="monthly-ded-bn">({day.monthlyDedication.title_bn})</span>
 			</span>
+			<div class="lang-toggle" role="group" aria-label="Prayer language">
+				<button
+					type="button"
+					class="lang-btn"
+					class:active={prayerLang === 'bn'}
+					aria-pressed={prayerLang === 'bn'}
+					lang="bn"
+					onclick={() => (prayerLang = 'bn')}
+				>
+					বাংলা
+				</button>
+				<button
+					type="button"
+					class="lang-btn"
+					class:active={prayerLang === 'en'}
+					aria-pressed={prayerLang === 'en'}
+					onclick={() => (prayerLang = 'en')}
+				>
+					English
+				</button>
+			</div>
 		</div>
 
 		<div class="status-chips">
@@ -199,16 +222,20 @@
 						{/if}
 					</div>
 					{#if linkedDoc && isOpen}
-						<div class="prayer-body">
-							{@html renderLiturgicalMarkdown(linkedDoc.body)}
-							{#if linkedDoc.source_en || linkedDoc.source_bn}
+						<div class="prayer-body" class:prayer-bn={prayerLang === 'bn'} lang={prayerLang}>
+							{@html renderPrayerMarkdown(linkedDoc.body, prayerLang)}
+							{#if prayerLang === 'bn' && linkedDoc.source_bn}
+								<p class="prayer-source" lang="bn">
+									<span>
+										সূত্র: {linkedDoc.source_bn}
+										{#if linkedDoc.status_bn === 'draft'}
+											<span class="source-status">(draft)</span>
+										{/if}
+									</span>
+								</p>
+							{:else if prayerLang === 'en' && linkedDoc.source_en}
 								<p class="prayer-source">
-									{#if linkedDoc.source_en}
-										<span>Source: {linkedDoc.source_en}</span>
-									{/if}
-									{#if linkedDoc.source_bn}
-										<span lang="bn">সূত্র: {linkedDoc.source_bn}</span>
-									{/if}
+									<span>Source: {linkedDoc.source_en}</span>
 								</p>
 							{/if}
 							<button
@@ -254,19 +281,23 @@
 									</span>
 									<span class="chevron">{isOpen ? '▾' : '▸'}</span>
 								</button>
-								<PrayerInfoButton {prayer} defaultLang="bn" />
+								<PrayerInfoButton {prayer} defaultLang={prayerLang} />
 							</div>
 							{#if isOpen}
-								<div class="prayer-body">
-									{@html renderLiturgicalMarkdown(prayer.body)}
-									{#if prayer.source_en || prayer.source_bn}
+								<div class="prayer-body" class:prayer-bn={prayerLang === 'bn'} lang={prayerLang}>
+									{@html renderPrayerMarkdown(prayer.body, prayerLang)}
+									{#if prayerLang === 'bn' && prayer.source_bn}
+										<p class="prayer-source" lang="bn">
+											<span>
+												সূত্র: {prayer.source_bn}
+												{#if prayer.status_bn === 'draft'}
+													<span class="source-status">(draft)</span>
+												{/if}
+											</span>
+										</p>
+									{:else if prayerLang === 'en' && prayer.source_en}
 										<p class="prayer-source">
-											{#if prayer.source_en}
-												<span>Source: {prayer.source_en}</span>
-											{/if}
-											{#if prayer.source_bn}
-												<span lang="bn">সূত্র: {prayer.source_bn}</span>
-											{/if}
+											<span>Source: {prayer.source_en}</span>
 										</p>
 									{/if}
 									<button
@@ -384,8 +415,45 @@
 	}
 
 	.status-meta-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: 0.45rem;
 		font-size: 0.76rem;
 		color: #57524b;
+	}
+
+	.lang-toggle {
+		display: inline-flex;
+		padding: 2px;
+		background-color: #f3efe6;
+		border: 1px solid #e2dccf;
+		border-radius: 6px;
+		gap: 2px;
+	}
+
+	.lang-btn {
+		border: none;
+		background: transparent;
+		padding: 0.16rem 0.5rem;
+		font-size: 0.72rem;
+		font-weight: 500;
+		color: #5f5952;
+		border-radius: 4px;
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.lang-btn:hover {
+		color: #1f1d1a;
+	}
+
+	.lang-btn.active {
+		background-color: #fffdfa;
+		color: #1f1d1a;
+		font-weight: 600;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 	}
 
 	.monthly-ded-bn {
@@ -566,9 +634,18 @@
 		padding: 0.65rem 0.85rem 0.75rem;
 		background-color: #faf8f3;
 		border-top: 1px solid #ede9e0;
-		font-size: 0.8125rem;
-		line-height: 1.6;
+		font-size: 0.875rem;
+		line-height: 1.7;
 		color: #2c2925;
+	}
+
+	.prayer-body.prayer-bn {
+		font-size: 0.96rem;
+		line-height: 1.85;
+	}
+
+	.source-status {
+		font-style: italic;
 	}
 
 	.prayer-body :global(h3) {

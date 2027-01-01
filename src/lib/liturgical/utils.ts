@@ -84,6 +84,25 @@ export function renderLiturgicalMarkdown(md: string, options?: { stripLeadingH1?
 	return marked.parse(source, { async: false, breaks: true }) as string;
 }
 
+export type PrayerLang = 'bn' | 'en';
+
+export function splitPrayerBody(md: string): { en: string; bn: string } {
+	const enMatch = md.match(/###\s+English\s*\r?\n([\s\S]*?)(?=\r?\n###\s+|$)/i);
+	const bnMatch = md.match(/###\s+বাংলা[^\r\n]*\r?\n([\s\S]*?)(?=\r?\n###\s+|$)/i);
+	return {
+		en: enMatch ? enMatch[1].trim() : '',
+		bn: bnMatch ? bnMatch[1].trim() : ''
+	};
+}
+
+export function renderPrayerMarkdown(md: string, lang: PrayerLang): string {
+	const parts = splitPrayerBody(md);
+	if (parts.en && parts.bn) {
+		return renderLiturgicalMarkdown(lang === 'en' ? parts.en : parts.bn);
+	}
+	return renderLiturgicalMarkdown(md);
+}
+
 const BIBLE_BOOK_BN: Record<string, string> = {
 	Gen: 'আদিপুস্তক',
 	Exod: 'যাত্রাপুস্তক',

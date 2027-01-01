@@ -6,6 +6,11 @@ category: core
 slot: night
 summary_en: Gospel canticle of Simeon (Luke 2:29–32), prayed daily at Night Prayer (Compline).
 summary_bn: নৈশ প্রার্থনায় (Compline) পঠিত সিমিওনের স্তুতিগীত (লূক ২:২৯–৩২)।
+about_en: Spoken by the righteous elder Simeon as he held the infant Jesus in the Temple (Luke 2:29–32), the Nunc Dimittis (“Now You dismiss”) is the daily Gospel canticle of Night Prayer (Compline). Entrusting the finished day to God, it proclaims Christ as the light of revelation for all nations.
+about_bn: মন্দিরে শিশু যিশুকে কোলে নিয়ে ধর্মপ্রাণ বৃদ্ধ সিমিওন এই স্তুতিগীতটি উচ্চারণ করেছিলেন (লূক ২:২৯–৩২)। এটি মণ্ডলীর প্রতিদিনকার নৈশ প্রার্থনায় (Compline) পাঠ করা হয়; দিনের শেষে শান্তিতে নিজেকে ঈশ্বরের হাতে সমর্পণ করে খ্রিস্টকে সকল জাতির আলো হিসেবে স্বীকার করা হয়।
+source_en: Liturgy of the Hours / Luke 2:29–32
+source_bn: নতুন নিয়ম (CBCB) / ভক্তিপুষ্প
+status_bn: draft
 ---
 
 ### English

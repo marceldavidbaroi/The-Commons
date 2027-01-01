@@ -107,33 +107,33 @@ Example stanza (`angelus.md`):
 
 | Done | Slug | English Title | Bangla Title (`title_bn`) | `source_en` | `source_bn` |
 | :---: | --- | --- | --- | --- | --- |
-| [ ] | `angelus` | The Angelus | দূতের বন্দনা (Dutar Bandana) | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
-| [ ] | `regina-caeli` | Regina Caeli (Queen of Heaven) | স্বর্গের রাণী (রেজিনা চেলি) | Compendium of the CCC / Liturgy of the Hours | ভক্তিপুষ্প (CBCB) |
-| [ ] | `salve-regina` | Salve Regina (Hail, Holy Queen) | ত্রাতার জয় (Trittar Joy) | Compendium of the CCC (Common Prayers) | ভক্তিপুষ্প (CBCB) |
-| [ ] | `fatima-prayer` | Fatima Prayer (O My Jesus) | ফাতিমা প্রার্থনা (হে আমার যিশু) | Traditional Catholic (Rosary) | ভক্তিপুষ্প (CBCB) |
-| [ ] | `memorare` | The Memorare | স্মরণ করো (মেমোরারে) | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
-| [ ] | `st-michael` | Prayer to St. Michael the Archangel | প্রধান দূত মিখাইলের প্রার্থনা | Traditional Catholic (Pope Leo XIII) | ভক্তিপুষ্প (CBCB) |
+| [x] | `angelus` | The Angelus | দূতের বন্দনা | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
+| [x] | `regina-caeli` | Regina Caeli (Queen of Heaven) | স্বর্গের রাণী (রেজিনা চেলি) | Compendium of the CCC / Liturgy of the Hours | ভক্তিপুষ্প (CBCB) |
+| [x] | `salve-regina` | Salve Regina (Hail, Holy Queen) | প্রণাম রাণী (সালভে রেজিনা) | Compendium of the CCC (Common Prayers) | ভক্তিপুষ্প (CBCB) |
+| [x] | `fatima-prayer` | Fatima Prayer (O My Jesus) | ফাতিমা প্রার্থনা (হে আমার যিশু) | Traditional Catholic (Rosary) | ভক্তিপুষ্প (CBCB) |
+| [x] | `memorare` | The Memorare | স্মরণ করো (মেমোরারে) | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
+| [x] | `st-michael` | Prayer to St. Michael the Archangel | প্রধান দূত মিখাইলের প্রার্থনা | Traditional Catholic (Pope Leo XIII) | ভক্তিপুষ্প (CBCB) |
 
 ## Phase 4 — Canticles, Seasonal & Devotions (7)
 
 | Done | Slug | English Title | Bangla Title (`title_bn`) | `source_en` | `source_bn` |
 | :---: | --- | --- | --- | --- | --- |
-| [ ] | `come-holy-spirit` | Come, Holy Spirit | এসো, হে পবিত্র আত্মা | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
-| [ ] | `divine-mercy-chaplet` | Chaplet of Divine Mercy | দিব্য করুণার জপমালা | Traditional Catholic (St. Faustina Diary) | ভক্তিপুষ্প (CBCB) |
-| [ ] | `benedictus` | Benedictus (Canticle of Zechariah) | বেনেদিক্তুস (যাকারিয়ের স্তুতিগীত) | Liturgy of the Hours / Luke 1:68–79 | নতুন নিয়ম (CBCB) / ভক্তিপুষ্প |
-| [ ] | `magnificat` | Magnificat (Canticle of Mary) | মাগনিফিকাত (মা মারিয়ার স্তুতিগীত) | Liturgy of the Hours / Luke 1:46–55 | নতুন নিয়ম (CBCB) / ভক্তিপুষ্প |
-| [ ] | `nunc-dimittis` | Nunc Dimittis (Canticle of Simeon) | নুঙ্ক দিমিত্তিস (সিমিওনের স্তুতিগীত) | Liturgy of the Hours / Luke 2:29–32 | নতুন নিয়ম (CBCB) / ভক্তিপুষ্প |
-| [ ] | `o-antiphons` | The O Antiphons (Dec 17–23) | ‘ও’ প্রতিগীত (১৭–২৩ ডিসেম্বর) | Liturgy of the Hours (Advent Vespers) | ভক্তিপুষ্প / CBCB প্রার্থনাক্রম |
-| [ ] | `te-deum` | Te Deum (Hymn of Thanksgiving) | তে দেউম (তোমাকে স্তুতি করি) | Liturgy of the Hours / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
+| [x] | `come-holy-spirit` | Come, Holy Spirit | এসো, হে পবিত্র আত্মা | Compendium of the CCC / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
+| [x] | `divine-mercy-chaplet` | Chaplet of Divine Mercy | দিব্য করুণার জপমালা | Traditional Catholic (St. Faustina Diary) | ভক্তিপুষ্প (CBCB) |
+| [x] | `benedictus` | Benedictus (Canticle of Zechariah) | বেনেদিক্তুস (যাকারিয়ের স্তুতিগীত) | Liturgy of the Hours / Luke 1:68–79 | নতুন নিয়ম (CBCB) / ভক্তিপুষ্প |
+| [x] | `magnificat` | Magnificat (Canticle of Mary) | মাগনিফিকাত (মা মারিয়ার স্তুতিগীত) | Liturgy of the Hours / Luke 1:46–55 | নতুন নিয়ম (CBCB) / ভক্তিপুষ্প |
+| [x] | `nunc-dimittis` | Nunc Dimittis (Canticle of Simeon) | নুঙ্ক দিমিত্তিস (সিমিওনের স্তুতিগীত) | Liturgy of the Hours / Luke 2:29–32 | নতুন নিয়ম (CBCB) / ভক্তিপুষ্প |
+| [x] | `o-antiphons` | The O Antiphons (Dec 17–23) | ‘ও’ প্রতিগীত (১৭–২৩ ডিসেম্বর) | Liturgy of the Hours (Advent Vespers) | ভক্তিপুষ্প / CBCB প্রার্থনাক্রম |
+| [x] | `te-deum` | Te Deum (Hymn of Thanksgiving) | তে দেউম (তোমাকে স্তুতি করি) | Liturgy of the Hours / Manual of Indulgences | ভক্তিপুষ্প (CBCB) |
 
 ## Phase 5 — Long Devotions & Litanies (4)
 
 | Done | Slug | English Title | Bangla Title (`title_bn`) | `source_en` | `source_bn` |
 | :---: | --- | --- | --- | --- | --- |
-| [ ] | `stations-of-the-cross` | Stations of the Cross | ক্রুশের পথ (১৪টি স্থান) | Traditional Catholic (St. Alphonsus Liguori / Public Domain) | ভক্তিপুষ্প (CBCB) |
-| [ ] | `litany-of-loreto` | Litany of Loreto (Blessed Virgin Mary) | মা মারিয়ার স্তুতিমালা (লরেতোর স্তুতিমালা) | Manual of Indulgences / Vatican | ভক্তিপুষ্প (CBCB) |
-| [ ] | `litany-of-sacred-heart` | Litany of the Sacred Heart of Jesus | যিশুর পবিত্র হৃদয়ের স্তুতিমালা | Manual of Indulgences / Vatican | ভক্তিপুষ্প (CBCB) |
-| [ ] | `litany-of-saints` | Litany of the Saints (Short Form) | সাধুদের স্তুতিমালা (সংক্ষিপ্ত) | Roman Missal / Liturgy of the Hours | ভক্তিপুষ্প (CBCB) |
+| [x] | `stations-of-the-cross` | Stations of the Cross | ক্রুশের পথ (১৪টি স্থান) | Traditional Catholic (St. Alphonsus Liguori / Public Domain) | ভক্তিপুষ্প (CBCB) |
+| [x] | `litany-of-loreto` | Litany of Loreto (Blessed Virgin Mary) | মা মারিয়ার স্তুতিমালা (লরেতোর স্তুতিমালা) | Manual of Indulgences / Vatican | ভক্তিপুষ্প (CBCB) |
+| [x] | `litany-of-sacred-heart` | Litany of the Sacred Heart of Jesus | যিশুর পবিত্র হৃদয়ের স্তুতিমালা | Manual of Indulgences / Vatican | ভক্তিপুষ্প (CBCB) |
+| [x] | `litany-of-saints` | Litany of the Saints (Short Form) | সাধুদের স্তুতিমালা (সংক্ষিপ্ত) | Roman Missal / Liturgy of the Hours | ভক্তিপুষ্প (CBCB) |
 
 ---
 

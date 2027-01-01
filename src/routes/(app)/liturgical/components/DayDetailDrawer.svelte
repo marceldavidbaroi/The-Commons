@@ -10,7 +10,8 @@
 		getBibleSearchUrl,
 		getLiturgicalExternalLinks,
 		getTestament,
-		renderLiturgicalMarkdown,
+		renderPrayerMarkdown,
+		type PrayerLang,
 		type Testament
 	} from '$lib/liturgical/utils';
 	import type { LiturgicalDay } from '$lib/liturgical/types';
@@ -26,7 +27,6 @@
 
 	type PrimaryTab = 'details' | 'readings' | 'prayers';
 	type PrayerSlotTab = 'morning' | 'midday' | 'evening' | 'night';
-	type PrayerLang = 'en' | 'bn';
 
 	function getDefaultPrayerSlot(): PrayerSlotTab {
 		const hour = new Date().getHours();
@@ -90,21 +90,8 @@
 		}
 	});
 
-	function splitPrayerBody(md: string): { en: string; bn: string } {
-		const enMatch = md.match(/###\s+English\s*\r?\n([\s\S]*?)(?=\r?\n###\s+|$)/i);
-		const bnMatch = md.match(/###\s+বাংলা[^\r\n]*\r?\n([\s\S]*?)(?=\r?\n###\s+|$)/i);
-		return {
-			en: enMatch ? enMatch[1].trim() : '',
-			bn: bnMatch ? bnMatch[1].trim() : ''
-		};
-	}
-
 	function getPrayerHtml(md: string, lang: PrayerLang): string {
-		const parts = splitPrayerBody(md);
-		if (parts.en && parts.bn) {
-			return renderLiturgicalMarkdown(lang === 'en' ? parts.en : parts.bn);
-		}
-		return renderLiturgicalMarkdown(md);
+		return renderPrayerMarkdown(md, lang);
 	}
 
 	const PSALTER_ROMAN: Record<number, string> = { 1: 'I', 2: 'II', 3: 'III', 4: 'IV' };

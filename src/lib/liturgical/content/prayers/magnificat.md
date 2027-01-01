@@ -6,6 +6,11 @@ category: marian
 slot: evening
 summary_en: Gospel canticle of Mary (Luke 1:46–55), prayed daily at Evening Prayer (Vespers).
 summary_bn: সান্ধ্য প্রার্থনায় (Vespers) পঠিত মা মারিয়ার স্তুতিগীত (লূক ১:৪৬–৫৫)।
+about_en: Proclaimed by the Virgin Mary during the Visitation to Elizabeth (Luke 1:46–55), the Magnificat (“My soul magnifies”) is the daily Gospel canticle of Evening Prayer (Vespers). It celebrates God’s mercy across generations and His overturning of pride, hunger, and injustice through the coming of the Savior.
+about_bn: এলিজাবেথের সঙ্গে সাক্ষাতের সময় মা মারিয়া যে আনন্দগীত গেয়েছিলেন (লূক ১:৪৬–৫৫), সেটিই মণ্ডলীর প্রতিদিনকার সান্ধ্য প্রার্থনার (Vespers) মূল সুসমাচার-স্তুতিগীত। এতে যুগে যুগে ঈশ্বরের করুণা, নম্রদের উন্নতি ও ক্ষুধার্তদের তৃপ্ত করার মহিমা ঘোষণা করা হয়।
+source_en: Liturgy of the Hours / Luke 1:46–55
+source_bn: নতুন নিয়ম (CBCB) / ভক্তিপুষ্প
+status_bn: draft
 ---
 
 ### English
