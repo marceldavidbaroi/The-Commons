@@ -10,7 +10,7 @@ about_en: One of the Church’s oldest prayers, the Litany of the Saints invokes
 about_bn: মণ্ডলীর প্রাচীনতম প্রার্থনাগুলোর একটি এই স্তবমালায় স্বর্গবাসী মা মারীয়া, স্বর্গদূত, প্রেরিত, শহিদ এবং সকল সাধু-সাধ্বীর মধ্যস্থতা প্রার্থনা করা হয় (CCC 2683)। পুনরুত্থান জাগরণী, যাজকীয় অভিষেক, বাপ্তিস্ম এবং সকল সাধুর পর্বে এটি বিশেষভাবে গীত ও পঠিত হয়।
 source_en: Traditional Catholic / Roman Ritual (Public Domain)
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ১৭৬–১৮১
-status_en: draft
+status_en: verified
 status_bn: verified
 ---
 

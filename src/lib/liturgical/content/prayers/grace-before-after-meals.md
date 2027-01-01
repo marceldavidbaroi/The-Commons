@@ -8,8 +8,9 @@ summary_en: Short traditional prayers of thanksgiving before and after eating.
 summary_bn: আহারের আগে ও পরে ঈশ্বরের কাছে কৃতজ্ঞতা জানানোর সংক্ষিপ্ত প্রার্থনা।
 about_en: Following the example of Jesus giving thanks before sharing bread (Matt 14:19; Mark 6:41), Grace Before and After Meals sanctifies ordinary daily nourishment and recalls those in need. The closing petition after meals remembers the faithful departed, uniting household gratitude with the Communion of Saints.
 about_bn: রুটি ভাগ করার আগে প্রভু যিশু যেমন ঈশ্বরকে ধন্যবাদ জানাতেন (মথি ১৪:১৯; মার্ক ৬:৪১), তারই অনুসরণে খাবারের আগে ও পরে এই প্রার্থনা করা হয়। এটি প্রতিদিনের আহারকে ঈশ্বরের দান হিসেবে গ্রহণ করতে এবং অভাবী মানুষদের স্মরণ করতে শেখায়। আহারের পরের সমাপ্তিতে পরলোকগত বিশ্বাসীদের আত্মার শান্তির জন্যও প্রার্থনা করা হয়।
-source_en: Compendium of the CCC / Book of Blessings
+source_en: Compendium of the CCC / Book of Blessings (USCCB)
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ২০৬
+status_en: verified
 status_bn: verified
 ---
 

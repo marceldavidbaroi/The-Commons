@@ -10,6 +10,7 @@ about_en: Approved for the universal Church by Pope Leo XIII in 1899, this litan
 about_bn: ১৮৯৯ সালে পোপ ত্রয়োদশ লিও সমগ্র মণ্ডলীর জন্য এই স্তুতিমালা অনুমোদন করেন। এতে যিশু খ্রিস্টের পবিত্র হৃদয়ের করুণা, প্রেম, ধৈর্য ও আত্মত্যাগের ধ্যান করা হয় (এখানে সংক্ষিপ্ত রূপে সংকলিত)। জুন মাসে এবং প্রতি মাসের প্রথম শুক্রবারে এটি বিশেষভাবে পাঠ করা হয়।
 source_en: Manual of Indulgences / Vatican
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ৮৩–৮৫
+status_en: verified
 status_bn: verified
 ---
 

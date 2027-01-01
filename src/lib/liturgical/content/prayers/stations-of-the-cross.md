@@ -11,7 +11,7 @@ about_en: Growing out of pilgrimages to Jerusalem’s Via Dolorosa and populariz
 about_bn: জেরুজালেমের ‘ভিয়া দোলোরোসা’ তীর্থযাত্রার ঐতিহ্য থেকে উদ্ভূত এবং ১৮শ শতাব্দীতে সাধু আলফন্সাস লিগোরির মাধ্যমে জনপ্রিয় হওয়া এই ভক্তিমূলক প্রার্থনায় যীশুর বিচার, ক্রুশধারণ ও সমাধির ১৪টি স্থান ধ্যান করা হয়। প্রায়শ্চিত্তকালের প্রতি শুক্রবার এবং গুড ফ্রাইডেতে এটি বিশেষভাবে পাঠ করা হয়।
 source_en: Traditional Catholic (Way of the Cross / Public Domain)
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ৮৭–৯৮
-status_en: draft
+status_en: verified
 status_bn: verified
 ---
 

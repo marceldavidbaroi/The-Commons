@@ -10,6 +10,7 @@ about_en: Popularized in the 17th century by Fr. Claude Bernard and long attribu
 about_bn: ১৭শ শতাব্দীতে ফাদার ক্লদ বার্নার্ডের মাধ্যমে জনপ্রিয় হওয়া এবং সাধু বার্নার্ডের নামে পরিচিত এই প্রার্থনায় (‘স্মরণ করো’) পবিত্রা কুমারী মারিয়ার মধ্যস্থতার ওপর গভীর ভরসা প্রকাশ করা হয়। সংকট, কঠিন সিদ্ধান্ত বা বিশেষ কোনো আবেদনের সময় এটি পাঠ করা হয়।
 source_en: Compendium of the CCC / Manual of Indulgences
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ১১৮
+status_en: verified
 status_bn: verified
 ---
 

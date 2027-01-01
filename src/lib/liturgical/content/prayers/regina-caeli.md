@@ -10,6 +10,7 @@ about_en: An ancient Latin Marian antiphon dating from around the 12th century, 
 about_bn: প্রায় ১২শ শতাব্দী থেকে প্রচলিত এই প্রাচীন লাতিন স্তুতিগীতটি (‘স্বর্গের রাণী’) প্রার্থনা-কালের চারটি ঋতুভিত্তিক মারিয়া-বন্দনার একটি। পুনরুত্থান রবিবারের পর থেকে পেন্টেকস্ট পর্যন্ত সকাল, দুপুর ও সন্ধ্যায় দূতের বন্দনার (Angelus) পরিবর্তে এটি দাঁড়িয়ে পাঠ করা হয়।
 source_en: Compendium of the CCC / Liturgy of the Hours
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ২৭–২৮
+status_en: verified
 status_bn: verified
 ---
 

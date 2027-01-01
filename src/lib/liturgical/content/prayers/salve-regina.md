@@ -7,8 +7,9 @@ summary_en: Ancient Marian antiphon prayed at the conclusion of the Holy Rosary 
 summary_bn: জপমালার শেষে এবং নৈশ প্রার্থনায় পঠিত মা মারিয়ার প্রাচীন বন্দনা।
 about_en: Composed in the 11th century and sung by monastic communities for nearly a millennium, the Salve Regina (“Hail, Holy Queen”) honors Mary as Mother of Mercy and advocate of pilgrims on earth. It is traditionally prayed at the conclusion of the Holy Rosary and after Night Prayer (Compline) in Ordinary Time.
 about_bn: ১১শ শতাব্দীতে রচিত এই প্রাচীন স্তুতিগীতটি প্রায় এক হাজার বছর ধরে মণ্ডলীতে গীত ও পঠিত হয়ে আসছে। এতে মা মারিয়াকে দয়ার জননী ও আমাদের মধ্যস্থতাকারিণী হিসেবে বন্দনা করা হয়। এটি পবিত্র জপমালার শেষে এবং সাধারণ কালের নৈশ প্রার্থনার (Compline) সমাপ্তিতে পাঠ করা হয়।
-source_en: Compendium of the CCC (Common Prayers)
+source_en: Compendium of the CCC (Appendix A: Common Prayers)
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ১১৩–১১৪
+status_en: verified
 status_bn: verified
 ---
 

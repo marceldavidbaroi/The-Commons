@@ -8,8 +8,9 @@ summary_en: Traditional Marian litany often prayed after the Rosary, especially 
 summary_bn: বিশেষ করে মে ও অক্টোবর মাসে জপমালার পর পঠিত মা মারিয়ার স্তুতিমালা।
 about_en: Named after the Marian shrine in Loreto, Italy, and formally approved by Pope Sixtus V in 1587, the Litany of Loreto honors the Blessed Virgin Mary through rhythmic titles drawn from Scripture and Church Tradition. It is commonly prayed at the close of the Rosary, especially during May and October.
 about_bn: ইতালির লরেতো তীর্থস্থানের নামানুসারে পরিচিত এবং ১৫৮৭ সালে পোপ পঞ্চম সিক্সতাস কর্তৃক অনুমোদিত এই স্তুতিমালায় বাইবেল ও মণ্ডলীর ঐতিহ্য থেকে নেওয়া বিভিন্ন উপাধিতে মা মারিয়াকে বন্দনা করা হয়। বিশেষ করে মে ও অক্টোবর মাসে জপমালার শেষে এটি পাঠ করা হয়।
-source_en: Manual of Indulgences / Vatican
+source_en: Manual of Indulgences / Vatican (incl. 2020 additions)
 source_bn: ভক্তিপুষ্প (CBCB, ১৪শ সংস্করণ), পৃ. ১১৪–১১৭
+status_en: verified
 status_bn: verified
 ---
 
